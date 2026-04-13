@@ -9,7 +9,7 @@ third_party {
     type: GIT
     value: "https://skia.googlesource.com/skia"
   }
-  version: "fc9def4d8f033f32682b9d9b17560197ad5a1946"
+  version: "a8128c7adc49f615a19fea1e970f1a726f7aa101"
   license_type: RECIPROCAL
   last_upgrade_date {
     year: 2026
