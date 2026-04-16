@@ -24,7 +24,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/angle/angle": {
 		Id:      "chromium.googlesource.com/angle/angle",
-		Version: "e45b5fbf2710d81ae3e49c21823caa870b2e5a9c",
+		Version: "942c07d0c8a6ab15368faa6c972385536189244c",
 		Path:    "third_party/externals/angle2",
 	},
 	"chromium.googlesource.com/chromium/deps/icu": {
@@ -154,7 +154,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "b59a366edcc03c5dfd1a58053fdd43cf91cfe158",
+		Version: "88bc797c62ace17d70f9b7a8eca12e7d6f4bed14",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
@@ -164,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"dawn.googlesource.com/dawn": {
 		Id:      "dawn.googlesource.com/dawn",
-		Version: "63b237e40fc26a0014e059221393ab43833af99f",
+		Version: "678a2d1cb82706c8bb08ac97ece77ae87fff70d1",
 		Path:    "third_party/externals/dawn",
 	},
 	"infra/3pp/tools/ninja": {
@@ -174,7 +174,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/buildbot": {
 		Id:      "skia.googlesource.com/buildbot",
-		Version: "1139a26d53b5e64e4c2780d7b1115bf8308eabfc",
+		Version: "8a38146455746c9f6a63fb4ab0fc40c455a04de2",
 		Path:    "infra/skia-infra",
 	},
 	"skia.googlesource.com/external/github.com/AOMediaCodec/libavif": {
@@ -204,12 +204,12 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers": {
 		Id:      "skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers",
-		Version: "869266ad9e6050197d87cf0a22aab59abf7ad008",
+		Version: "ad9184e76a66b1001c29db9b0a3e87f646c64de0",
 		Path:    "third_party/externals/spirv-headers",
 	},
 	"skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools": {
 		Id:      "skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools",
-		Version: "4b3bd66f3806ee0b67d9fe7c591d8f29ca535ccd",
+		Version: "8d245e02504488aaa51ab561cfd8725b7916c91d",
 		Path:    "third_party/externals/spirv-tools",
 	},
 	"skia.googlesource.com/external/github.com/emscripten-core/emsdk": {
@@ -254,7 +254,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia/tools/sk": {
 		Id:      "skia/tools/sk",
-		Version: "git_revision:1139a26d53b5e64e4c2780d7b1115bf8308eabfc",
+		Version: "git_revision:8a38146455746c9f6a63fb4ab0fc40c455a04de2",
 		Path:    "bin",
 	},
 	"swiftshader.googlesource.com/SwiftShader": {
