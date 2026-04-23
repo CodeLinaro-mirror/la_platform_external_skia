@@ -24,7 +24,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/angle/angle": {
 		Id:      "chromium.googlesource.com/angle/angle",
-		Version: "9ae7fc30f236c066f7bd9971de95a2c7037447f4",
+		Version: "887d15753e30f669c174318816742649b4d4304b",
 		Path:    "third_party/externals/angle2",
 	},
 	"chromium.googlesource.com/chromium/deps/icu": {
@@ -154,7 +154,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "976181e82c65c713e26337f1999b8ca8f816e8fa",
+		Version: "b68105cc00f0f047b2647a668de6035d50f3eaff",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
@@ -164,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"dawn.googlesource.com/dawn": {
 		Id:      "dawn.googlesource.com/dawn",
-		Version: "e28e86598c5466e189b9f4904d1027443fd522db",
+		Version: "219c6e1eb50077f4c25036796e7b08a2224d54de",
 		Path:    "third_party/externals/dawn",
 	},
 	"infra/3pp/tools/ninja": {
@@ -174,7 +174,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/buildbot": {
 		Id:      "skia.googlesource.com/buildbot",
-		Version: "122473f2db6dcde232522635ca815ea3f871dfd7",
+		Version: "5300bf8291db5872f0da841d888fd6fa0adaaa22",
 		Path:    "infra/skia-infra",
 	},
 	"skia.googlesource.com/external/github.com/AOMediaCodec/libavif": {
@@ -209,7 +209,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools": {
 		Id:      "skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools",
-		Version: "706f1dc8558316213eac02b0611f9cde6fd3d9c5",
+		Version: "ff5c50339cc1e9f34f04cb440a3e5fe89db0161d",
 		Path:    "third_party/externals/spirv-tools",
 	},
 	"skia.googlesource.com/external/github.com/emscripten-core/emsdk": {
@@ -254,7 +254,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia/tools/sk": {
 		Id:      "skia/tools/sk",
-		Version: "git_revision:122473f2db6dcde232522635ca815ea3f871dfd7",
+		Version: "git_revision:5300bf8291db5872f0da841d888fd6fa0adaaa22",
 		Path:    "bin",
 	},
 	"swiftshader.googlesource.com/SwiftShader": {

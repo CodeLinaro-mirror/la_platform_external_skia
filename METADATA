@@ -5,15 +5,15 @@ third_party {
     type: HOMEPAGE
     value: "https://www.skia.org/"
   }
-  url {
-    type: GIT
+  identifier {
+    type: "Git"
     value: "https://skia.googlesource.com/skia"
+    version: "e8d00d634c22e6bb32626f5257c5b3e1da08a30a"
   }
-  version: "21789d5e2feeb579bf8f46ab9b820455e2eb604d"
   license_type: RECIPROCAL
   last_upgrade_date {
     year: 2026
     month: 4
-    day: 21
+    day: 23
   }
 }

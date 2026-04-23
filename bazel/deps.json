@@ -3,7 +3,7 @@
   "direct": [
     {
       "build_file": "//bazel/external/dawn:BUILD.bazel",
-      "commit": "e28e86598c5466e189b9f4904d1027443fd522db",
+      "commit": "219c6e1eb50077f4c25036796e7b08a2224d54de",
       "name": "dawn",
       "remote": "https://dawn.googlesource.com/dawn.git"
     },
@@ -149,7 +149,7 @@
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers.git"
     },
     {
-      "commit": "706f1dc8558316213eac02b0611f9cde6fd3d9c5",
+      "commit": "ff5c50339cc1e9f34f04cb440a3e5fe89db0161d",
       "name": "spirv_tools",
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools.git"
     },
