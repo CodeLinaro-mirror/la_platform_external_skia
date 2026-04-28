@@ -154,7 +154,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "74bb7122d7ae46409af5d99ac9ddaf6205fecebb",
+		Version: "51f7937194ce704ec32a1a8967d2ae8c59b231e0",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
@@ -164,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"dawn.googlesource.com/dawn": {
 		Id:      "dawn.googlesource.com/dawn",
-		Version: "35e124b3aad87032541747a0a4bc1bb87bc338c4",
+		Version: "b1bac31dd0aee2df023052e5ebfd8108966d2f72",
 		Path:    "third_party/externals/dawn",
 	},
 	"infra/3pp/tools/ninja": {
@@ -174,7 +174,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/buildbot": {
 		Id:      "skia.googlesource.com/buildbot",
-		Version: "9c32dea11310cbb770d3e06d6bc89772945c8aac",
+		Version: "565b5c4d8808a3398ea7dd40f1158c77e3e0222a",
 		Path:    "infra/skia-infra",
 	},
 	"skia.googlesource.com/external/github.com/AOMediaCodec/libavif": {
@@ -209,7 +209,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools": {
 		Id:      "skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools",
-		Version: "7f586c9b065d76341ba9477f374daf1836a464e5",
+		Version: "3605cce5b11f6a085107fd400f1721cd2a59c49e",
 		Path:    "third_party/externals/spirv-tools",
 	},
 	"skia.googlesource.com/external/github.com/emscripten-core/emsdk": {
@@ -254,7 +254,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia/tools/sk": {
 		Id:      "skia/tools/sk",
-		Version: "git_revision:9c32dea11310cbb770d3e06d6bc89772945c8aac",
+		Version: "git_revision:565b5c4d8808a3398ea7dd40f1158c77e3e0222a",
 		Path:    "bin",
 	},
 	"swiftshader.googlesource.com/SwiftShader": {
