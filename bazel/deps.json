@@ -3,7 +3,7 @@
   "direct": [
     {
       "build_file": "//bazel/external/dawn:BUILD.bazel",
-      "commit": "7d5e2bbf689ce757dce145fda3748a118add7ff6",
+      "commit": "23b8b77451d95c70f2abe9ed3461d9d5ba7a00a1",
       "name": "dawn",
       "patch_args": [
         "-p1"
@@ -186,7 +186,7 @@
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/SPIRV-Cross"
     },
     {
-      "commit": "ad9184e76a66b1001c29db9b0a3e87f646c64de0",
+      "commit": "948a3b0997e2dffea5484b3df7bd5590c5b844cc",
       "name": "spirv_headers",
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers.git"
     },
