@@ -24,7 +24,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/angle/angle": {
 		Id:      "chromium.googlesource.com/angle/angle",
-		Version: "ab41985470ba0a74e80ecfd7ec21e4d9ada428da",
+		Version: "2d8f36f37859c65db990c685e57f88a16578c473",
 		Path:    "third_party/externals/angle2",
 	},
 	"chromium.googlesource.com/chromium/deps/icu": {
@@ -174,7 +174,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/buildbot": {
 		Id:      "skia.googlesource.com/buildbot",
-		Version: "99ee784104762fcb5a30fca3e56858b7d3143f49",
+		Version: "4ff5776b821e9eb29c427db7bd5db011aa79b073",
 		Path:    "infra/skia-infra",
 	},
 	"skia.googlesource.com/external/github.com/AOMediaCodec/libavif": {
@@ -254,7 +254,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia/tools/sk": {
 		Id:      "skia/tools/sk",
-		Version: "git_revision:99ee784104762fcb5a30fca3e56858b7d3143f49",
+		Version: "git_revision:4ff5776b821e9eb29c427db7bd5db011aa79b073",
 		Path:    "bin",
 	},
 	"swiftshader.googlesource.com/SwiftShader": {
