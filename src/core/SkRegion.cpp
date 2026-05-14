@@ -676,16 +676,19 @@ void SkRegion::translate(int dx, int dy, SkRegion* dst) const {
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool SkRegion::setRects(const SkIRect rects[], int count) {
-    if (0 == count) {
-        this->setEmpty();
-    } else {
-        this->setRect(rects[0]);
-        for (int i = 1; i < count; i++) {
-            this->op(rects[i], kUnion_Op);
-        }
+bool SkRegion::setRects(SkSpan<const SkIRect> rects) {
+    if (rects.empty()) {
+        return this->setEmpty();
     }
-    return !this->isEmpty();
+    if (rects.size() == 1) {
+        return this->setRect(rects[0]);
+    }
+    // The depth here is O(log_2(count)) so we shouldn't run out of stackframes.
+    int mid = rects.size() / 2;
+    SkRegion left, right;
+    left.setRects(rects.first(mid));
+    right.setRects(rects.subspan(mid));
+    return this->op(left, right, kUnion_Op);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
