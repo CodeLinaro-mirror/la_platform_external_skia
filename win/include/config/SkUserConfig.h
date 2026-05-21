@@ -116,7 +116,7 @@
 #endif
 
 // Correct SK_BUILD_FOR flags that may have been set by
-// SkTypes.h/Android.bp
+// SkTypes.h/Android.gen.bp
 #ifndef SK_BUILD_FOR_WIN
     #define SK_BUILD_FOR_WIN
 #endif
