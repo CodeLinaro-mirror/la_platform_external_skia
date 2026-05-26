@@ -1109,6 +1109,23 @@ filegroup {
 }
 
 filegroup {
+    // Source files specific to the flagged OOPR variant of
+    // libskia_renderengine, excluding libskia_renderengine_srcs.
+    // TODO(b/515434364): clean this up once it's no longer needed.
+    name: "libskia_renderengine_oopr_srcs",
+    srcs: [
+        "src/codec/SkIcoCodec.cpp",
+        "src/codec/SkPngCodec.cpp",
+        "src/codec/SkPngCodecBase.cpp",
+        "src/codec/SkPngCompositeChunkReader.cpp",
+        "src/ports/SkFontHost_FreeType.cpp",
+        "src/ports/SkFontHost_FreeType_common.cpp",
+        "src/ports/SkFontScanner_fontations.cpp",
+        "src/ports/SkTypeface_fontations.cpp",
+    ],
+}
+
+filegroup {
     name: "libskia_skcms_srcs",
     srcs: [
         "modules/skcms/skcms.cc",
@@ -1521,7 +1538,6 @@ filegroup {
         "src/ports/SkFontHost_FreeType_common.cpp",
         "src/ports/SkFontMgr_custom.cpp",
         "src/ports/SkFontMgr_custom_empty.cpp",
-        "src/ports/SkFontMgr_fontations_empty.cpp",
         "src/ports/SkFontScanner_fontations.cpp",
         "src/ports/SkGlobalInitialization_default.cpp",
         "src/ports/SkMemory_malloc.cpp",
