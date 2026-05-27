@@ -2285,6 +2285,7 @@ cc_defaults {
         "gm/filterindiabox.cpp",
         "gm/flippity.cpp",
         "gm/fontations.cpp",
+        "gm/fontations_cbdt.cpp",
         "gm/fontations_ft_compare.cpp",
         "gm/fontcache.cpp",
         "gm/fontmgr.cpp",
