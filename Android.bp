@@ -5,6 +5,18 @@ build = [
 cc_library_static {
     // Smaller version of Skia, without e.g. codecs, intended for use by RenderEngine.
     name: "libskia_renderengine",
+    whole_static_libs: select(release_flag("RELEASE_OUT_OF_PROCESS_RENDERING"), {
+        true: [
+            "libskia_renderengine_oopr",
+        ],
+        default: [
+            "libskia_renderengine_default",
+        ],
+    }),
+}
+
+cc_library_static {
+    name: "libskia_renderengine_default",
     defaults: [
         "skia_defaults",
         "skia_renderengine_deps",
@@ -17,6 +29,42 @@ cc_library_static {
     ],
     export_include_dirs: [
         "renderengine",
+    ],
+}
+
+cc_library_static {
+    name: "libskia_renderengine_oopr",
+    defaults: [
+        "skia_defaults",
+        "skia_renderengine_deps",
+    ],
+    // soong doesn't support select on defaults. Add flagged dependencies for oopr from
+    // skia_renderengine_deps.
+    shared_libs: [
+        "libft2",
+    ],
+    whole_static_libs: [
+        "libskia_rust_ffi",
+        "libskrifa",
+    ],
+    srcs: [
+        ":libskia_renderengine_srcs",
+        ":libskia_renderengine_oopr_srcs",
+    ],
+    local_include_dirs: [
+        "renderengine_oopr",
+    ],
+    export_include_dirs: [
+        "renderengine_oopr",
+    ],
+    generated_headers: [
+        "libskia_cxx_bridge_header",
+    ],
+    generated_sources: [
+        "libskia_cxx_bridge_code",
+    ],
+    export_generated_headers: [
+        "libskia_cxx_bridge_header",
     ],
 }
 
@@ -159,10 +207,26 @@ cc_defaults {
         "liblog",
         "libpng",
         "libz",
-    ],
+
+        // keep in sync with libskia_renderengine_oopr
+    ] + select(release_flag("RELEASE_OUT_OF_PROCESS_RENDERING"), {
+        true: [
+            "libft2",
+        ],
+        default: [],
+    }),
     static_libs: [
         "libarect",
     ],
+
+    // keep in sync with libskia_renderengine_oopr
+    whole_static_libs: select(release_flag("RELEASE_OUT_OF_PROCESS_RENDERING"), {
+        true: [
+            "libskia_rust_ffi",
+            "libskrifa",
+        ],
+        default: [],
+    }),
     target: {
         android: {
             shared_libs: [
