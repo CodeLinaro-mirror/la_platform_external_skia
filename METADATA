@@ -8,7 +8,7 @@ third_party {
   identifier {
     type: "Git"
     value: "https://skia.googlesource.com/skia"
-    version: "c42efa24f1139c9f8e55dbb5c3b523711d3a86cb"
+    version: "9d4ed11e548eaf84d457fe88207afcf1f52d0ba6"
   }
   license_type: RECIPROCAL
   last_upgrade_date {
