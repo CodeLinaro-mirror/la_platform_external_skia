@@ -13,12 +13,12 @@
 #include "include/gpu/graphite/Context.h"
 #include "include/gpu/graphite/TextureInfo.h"
 #include "include/private/base/SkAssert.h"
+#include "include/private/base/SkLog.h"
 #include "src/gpu/SkBackingFit.h"
 #include "src/gpu/graphite/Caps.h"
 #include "src/gpu/graphite/CommandBuffer.h"
 #include "src/gpu/graphite/ContextPriv.h"
 #include "src/gpu/graphite/DrawPass.h"
-#include "src/gpu/graphite/Log.h"
 #include "src/gpu/graphite/ResourceProvider.h"
 #include "src/gpu/graphite/ResourceTypes.h"
 #include "src/gpu/graphite/ScratchResourceManager.h"
@@ -81,12 +81,12 @@ sk_sp<RenderPassTask> RenderPassTask::Make(DrawPassList passes,
         // The resolve attachment must match `target`, since that is what's resolved to.
         SkASSERT(desc.fColorResolveAttachment.isCompatible(target->textureInfo()));
         // The resolve attachment should be single sampled and not depth/stencil
-        SkASSERT(desc.fColorResolveAttachment.fSampleCount == 1);
+        SkASSERT(desc.fColorResolveAttachment.fSampleCount == SampleCount::k1);
         SkASSERT(!TextureFormatIsDepthOrStencil(desc.fColorResolveAttachment.fFormat));
         // If there's a resolve attachment, the color attachment should have the same format and
         // more samples than the resolve.
         SkASSERT(desc.fColorAttachment.fFormat == desc.fColorResolveAttachment.fFormat);
-        SkASSERT(desc.fColorAttachment.fSampleCount > 1);
+        SkASSERT(desc.fColorAttachment.fSampleCount > SampleCount::k1);
         // The render pass's sample count must match the color attachment's sample count
         SkASSERT(desc.fSampleCount == desc.fColorAttachment.fSampleCount);
     } else {
@@ -95,13 +95,14 @@ sk_sp<RenderPassTask> RenderPassTask::Make(DrawPassList passes,
         // The render pass's sample count must match or the color attachment's must be 1 and
         // the render pass has a higher sample count for msaa-render-to-single-sampled extensions.
         SkASSERT(desc.fColorAttachment.fSampleCount == desc.fSampleCount ||
-                 (desc.fColorAttachment.fSampleCount == 1 && desc.fSampleCount > 1));
+                 (desc.fColorAttachment.fSampleCount == SampleCount::k1 &&
+                  desc.fSampleCount > SampleCount::k1));
     }
 
     if (desc.fDepthStencilAttachment.fFormat != TextureFormat::kUnsupported) {
-        // The sample count for any depth/stencil buffer must match the color attachment
+        // The sample count for any depth/stencil buffer must match the render pass.
         SkASSERT(TextureFormatIsDepthOrStencil(desc.fDepthStencilAttachment.fFormat));
-        SkASSERT(desc.fDepthStencilAttachment.fSampleCount == desc.fColorAttachment.fSampleCount);
+        SkASSERT(desc.fDepthStencilAttachment.fSampleCount == desc.fSampleCount);
     }
 
     return sk_sp<RenderPassTask>(new RenderPassTask(std::move(passes),
@@ -126,7 +127,7 @@ RenderPassTask::~RenderPassTask() = default;
 
 Task::Status RenderPassTask::prepareResources(ResourceProvider* resourceProvider,
                                               ScratchResourceManager* scratchManager,
-                                              const RuntimeEffectDictionary* runtimeDict) {
+                                              sk_sp<const RuntimeEffectDictionary> runtimeDict) {
     SkASSERT(fTarget);
 
     bool instantiated;
@@ -144,8 +145,8 @@ Task::Status RenderPassTask::prepareResources(ResourceProvider* resourceProvider
         instantiated = TextureProxy::InstantiateIfNotLazy(scratchManager, fTarget.get());
     }
     if (!instantiated) {
-        SKGPU_LOG_W("Failed to instantiate RenderPassTask target. Will not create renderpass!");
-        SKGPU_LOG_W("Dimensions are (%d, %d).",
+        SKIA_LOG_W("Failed to instantiate RenderPassTask target. Will not create renderpass!");
+        SKIA_LOG_W("Dimensions are (%d, %d).",
                     fTarget->dimensions().width(), fTarget->dimensions().height());
         return Status::kFail;
     }
@@ -210,7 +211,7 @@ Task::Status RenderPassTask::addCommands(Context* context,
         colorAttachment = resourceProvider->findOrCreateShareableTexture(
                 msaaSize, colorInfo, "DiscardableMSAAAttachment");
         if (!colorAttachment) {
-            SKGPU_LOG_W("Could not get Color attachment for RenderPassTask");
+            SKIA_LOG_W("Could not get Color attachment for RenderPassTask");
             return Status::kFail;
         }
         resolveAttachment = fTarget->refTexture();
@@ -231,7 +232,7 @@ Task::Status RenderPassTask::addCommands(Context* context,
         depthStencilAttachment = resourceProvider->findOrCreateShareableTexture(
                 dimensions, dsInfo, "DepthStencilAttachment");
         if (!depthStencilAttachment) {
-            SKGPU_LOG_W("Could not get DepthStencil attachment for RenderPassTask");
+            SKIA_LOG_W("Could not get DepthStencil attachment for RenderPassTask");
             return Status::kFail;
         }
     }
@@ -278,7 +279,8 @@ bool RenderPassTask::visitPipelines(const std::function<bool(const GraphicsPipel
     return true;
 }
 
-bool RenderPassTask::visitProxies(const std::function<bool(const TextureProxy*)>& visitor) {
+bool RenderPassTask::visitProxies(const std::function<bool(const TextureProxy*)>& visitor,
+                                                           bool readsOnly) {
     for (const std::unique_ptr<DrawPass>& pass : fDrawPasses) {
         for (const sk_sp<TextureProxy>& proxy : pass->sampledTextures()) {
             if (!visitor(proxy.get())) {
@@ -286,7 +288,12 @@ bool RenderPassTask::visitProxies(const std::function<bool(const TextureProxy*)>
             }
         }
 
-        if ((fTarget && !visitor(fTarget.get())) || (fDstCopy && !visitor(fDstCopy.get()))) {
+        if (fDstCopy && !visitor(fDstCopy.get())) {
+            return false;
+        }
+
+        // Skip visiting the target if we're only visiting read textures
+        if (!readsOnly && fTarget && !visitor(fTarget.get())) {
             return false;
         }
     }

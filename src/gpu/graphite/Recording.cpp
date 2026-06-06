@@ -12,14 +12,15 @@
 #include "include/gpu/graphite/GraphiteTypes.h"
 #include "include/gpu/graphite/TextureInfo.h"
 #include "include/private/base/SkAssert.h"
+#include "include/private/base/SkLog.h"
 #include "include/private/base/SkPoint_impl.h"
 #include "include/private/base/SkTo.h"
 #include "src/core/SkChecksum.h"
 #include "src/gpu/RefCntedCallback.h"
 #include "src/gpu/graphite/CommandBuffer.h"
-#include "src/gpu/graphite/Log.h"
 #include "src/gpu/graphite/RecordingPriv.h"
 #include "src/gpu/graphite/Resource.h"
+#include "src/gpu/graphite/RuntimeEffectDictionary.h"
 #include "src/gpu/graphite/Surface_Graphite.h"
 #include "src/gpu/graphite/Texture.h"
 #include "src/gpu/graphite/TextureProxy.h"
@@ -156,12 +157,12 @@ const Texture* RecordingPriv::setupDeferredTarget(ResourceProvider* resourceProv
                                                   SkIRect targetClip) {
     SkASSERT(targetSurface && fRecording->fTargetProxyData);
 
-    TextureProxy* surfaceTexture = targetSurface->backingTextureProxy();
+    TextureProxy* surfaceTexture = targetSurface->target().proxy();
     SkASSERT(surfaceTexture->isInstantiated());
 
     const TextureProxy* targetProxy = fRecording->fTargetProxyData->lazyProxy();
     if (surfaceTexture->mipmapped() != targetProxy->mipmapped()) {
-        SKGPU_LOG_E("Deferred canvas mipmap settings don't match instantiating target's.");
+        SKIA_LOG_E("Deferred canvas mipmap settings don't match instantiating target's.");
         return nullptr;
     }
 
@@ -172,18 +173,18 @@ const Texture* RecordingPriv::setupDeferredTarget(ResourceProvider* resourceProv
     if (!targetProxy->isFullyLazy()) {
         SkASSERT(targetProxy->mipmapped() == skgpu::Mipmapped::kYes);
         if (targetProxy->dimensions() != surfaceTexture->dimensions()) {
-            SKGPU_LOG_E(
+            SKIA_LOG_E(
                     "Deferred canvas dimensions don't match instantiating target's dimensions.");
             return nullptr;
         }
         if (!targetTranslation.isZero()) {
-            SKGPU_LOG_E(
+            SKIA_LOG_E(
                     "Replay translation is not allowed when replaying draws to a mipmapped "
                     "deferred canvas.");
             return nullptr;
         }
         if (!targetClip.isEmpty()) {
-            SKGPU_LOG_E(
+            SKIA_LOG_E(
                     "Replay clip is not allowed when replaying draws to a mipmapped deferred "
                     "canvas.");
             return nullptr;
@@ -192,7 +193,7 @@ const Texture* RecordingPriv::setupDeferredTarget(ResourceProvider* resourceProv
 
     if (!fRecording->fTargetProxyData->lazyInstantiate(resourceProvider,
                                                        surfaceTexture->refTexture())) {
-        SKGPU_LOG_E("Could not instantiate deferred texture proxy.");
+        SKIA_LOG_E("Could not instantiate deferred texture proxy.");
         return nullptr;
     }
     return surfaceTexture->texture();
@@ -200,7 +201,7 @@ const Texture* RecordingPriv::setupDeferredTarget(ResourceProvider* resourceProv
 
 bool RecordingPriv::prepareResources(ResourceProvider* resourceProvider,
                                      ScratchResourceManager* scratchManager,
-                                     RuntimeEffectDictionary* rteDict) {
+                                     sk_sp<const RuntimeEffectDictionary> rteDict) {
     Task::Status status = fRecording->fRootTaskList->prepareResources(
             resourceProvider, scratchManager, rteDict);
     if (status == Task::Status::kSuccess) {
@@ -213,7 +214,7 @@ bool RecordingPriv::prepareResources(ResourceProvider* resourceProvider,
                 }
             }
             return true;
-        });
+        }, /*readsOnly=*/false);
     }
 
     return status != Task::Status::kFail;

@@ -23,6 +23,10 @@
 #define SK_CODEC_DECODES_JPEG
 #endif
 
+#ifndef SK_CODEC_DECODES_JPEG_GAINMAPS
+#define SK_CODEC_DECODES_JPEG_GAINMAPS
+#endif
+
 #ifndef SK_CODEC_DECODES_PNG
 #define SK_CODEC_DECODES_PNG
 #endif
@@ -75,10 +79,6 @@
 #define SK_ENABLE_PRECOMPILE
 #endif
 
-#ifndef SK_FONTMGR_FONTATIONS_AVAILABLE
-#define SK_FONTMGR_FONTATIONS_AVAILABLE
-#endif
-
 #ifndef SK_FONTMGR_FREETYPE_EMPTY_AVAILABLE
 #define SK_FONTMGR_FREETYPE_EMPTY_AVAILABLE
 #endif
@@ -116,7 +116,7 @@
 #endif
 
 // Correct SK_BUILD_FOR flags that may have been set by
-// SkTypes.h/Android.bp
+// SkTypes.h/Android.gen.bp
 #ifndef SK_BUILD_FOR_MAC
     #define SK_BUILD_FOR_MAC
 #endif

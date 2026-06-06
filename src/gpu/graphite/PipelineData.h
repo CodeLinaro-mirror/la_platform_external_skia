@@ -14,13 +14,13 @@
 #include "include/core/SkSamplingOptions.h"
 #include "include/core/SkSpan.h"
 #include "include/core/SkTileMode.h"
-#include "include/private/base/SkTArray.h"
+#include "include/private/base/SkTDArray.h"
 #include "src/base/SkArenaAlloc.h"
 #include "src/core/SkColorData.h"
 #include "src/core/SkTHash.h"
 #include "src/gpu/graphite/BufferManager.h"
-#include "src/gpu/graphite/DrawList.h"
 #include "src/gpu/graphite/DrawTypes.h"
+#include "src/gpu/graphite/GraphicsPipelineDesc.h"
 #include "src/gpu/graphite/TextureProxy.h"
 #include "src/gpu/graphite/UniformManager.h"
 #include "src/shaders/gradients/SkGradientBaseShader.h"
@@ -51,6 +51,10 @@ public:
     // Wraps the finished accumulated uniform data within the manager's underlying storage.
     static UniformDataBlock Wrap(UniformManager* uniforms) {
         return UniformDataBlock(uniforms->finish());
+    }
+
+    static UniformDataBlock WrapNonShading(UniformManager* uniforms) {
+        return UniformDataBlock(uniforms->finishMarked());
     }
 
     constexpr UniformDataBlock& operator=(const UniformDataBlock&) = default;
@@ -186,6 +190,8 @@ public:
         return *index;
     }
 
+    bool contains(K data) const { return SkToBool(fDataToIndex.find(data)); }
+
     const V& lookup(Index index) const { return fIndexToData[index]; }
 
     V& lookup(Index index) { return fIndexToData[index]; }
@@ -320,6 +326,14 @@ public:
 
     TextureDataBlock lookup(Index index) const { return fTextures.lookup(index); }
 
+    bool hasTexture(const TextureProxy* texture) const {
+        // The template for TextureProxyCache uses `TextureProxy*` because `sk_sp` does not
+        // take a const pointer; this contains() check just uses the address and doesn't do
+        // anything that actually requires it to be non-const.
+        return fTextures.storage().fUniqueTextures.contains(
+                const_cast<TextureProxy*>(texture));
+    }
+
     skia_private::TArray<sk_sp<TextureProxy>> detachTextures() {
         return fTextures.storage().fUniqueTextures.detach();
     }
@@ -338,7 +352,7 @@ class PipelineDataGatherer {
 public:
     PipelineDataGatherer(Layout layout) : fUniformManager(layout) {}
 
-    // Fully resets uniforms and textures
+    // Fully resets both uniforms (paint and renderstep)and textures
     void resetForDraw() {
         fUniformManager.reset();
         fTextures.clear();
@@ -355,52 +369,46 @@ public:
 
     void checkRewind() const {
         SkASSERT(fTextures.size() == fPaintTextureCount);
-        SkASSERT(fUniformManager.isReset());
     }
 #endif // SK_DEBUG
 
-    // Mark the end of extracting paint uniforms and textures from the current draw's PaintParams.
-    UniformDataBlock endPaintData() {
-        // Save the end of the paint textures for rewind(), but return the current state of the
-        // uniforms.
-        // TODO: Once paint and renderstep uniforms are combined, endPaintData() will return void
-        // and this will just save the state of the UniformManager to rewind to.
+    // If a renderstep performs shading, then alignment should occur on the combined
+    // paint+renderstep, so no alignment is required and we simply mark the end of the paints. Else
+    // we need to align whatever is cuurrently stored to the renderstep's uniform alignment.
+    void markOffsetAndAlign(bool performsShading, int requiredAlignment) {
         fPaintTextureCount = fTextures.size();
-        return UniformDataBlock::Wrap(&fUniformManager);
-    }
-
-    // Mark the end of extract uniforms and textures from the RenderStep that will be combined with
-    // the already extracted paint data.
-    //
-    // The returned TextureDataBlock represents the list of sampled textures to be bound for the
-    // GPU draw call. If `performsShading` is true, this will be the combined set of textures for
-    // both paint and render step. If `performsShading` is false, the TextureDataBlock represents
-    // just the step's required textures.
-    //
-    // TODO: For now, the returned UniformDataBlock is always just the render step's uniforms since
-    // the paint's uniforms are returned by endPaintData(). Once uniform data is combined then the
-    // returned UniformDataBlock will follow the same pattern as the TextureDataBlock.
-    std::pair<UniformDataBlock, TextureDataBlock> endRenderStepData(bool performsShading) {
-        SkSpan<const TextureDataBlock::SampledTexture> textures{fTextures};
+        fUniformManager.markOffset();
         if (!performsShading) {
-            textures = textures.subspan(fPaintTextureCount);
+            fUniformManager.alignForNonShading(requiredAlignment);
         }
-        return {UniformDataBlock::Wrap(&fUniformManager), TextureDataBlock(textures)};
     }
 
-    // Rewind the PipelineDataGatherer to collect new uniforms and textures for another RenderStep
-    // that depends on the already extracted PaintParams uniforms and textures.
+    // Rewind to collect data for another RenderStep using the same paint data.
     void rewindForRenderStep() {
         fTextures.resize_back(fPaintTextureCount);
-        // TODO: Eventually this will not reset the uniform manager, but set its current byte offset
-        // and required alignment to what was saved in endPaintData().
-        fUniformManager.reset();
+        fUniformManager.rewindToMark();
     }
 
-    // Append a sampled texture that will be bound with a sampler matching `samplerDesc`. Textures
-    // are bound in the order that they are added to the gatherer.
+    // Mark the end of extracting uniforms and textures from a RenderStep.
+    std::pair<UniformDataBlock, TextureDataBlock> endCombinedData(bool performsShading) {
+        SkSpan<const TextureDataBlock::SampledTexture> textures{fTextures};
+        if (performsShading) {
+            // Return paint AND renderstep uniforms written since the last resetForDraw.
+            return {UniformDataBlock::Wrap(&fUniformManager), TextureDataBlock(textures)};
+        } else {
+            textures = textures.subspan(fPaintTextureCount);
+            return {UniformDataBlock::WrapNonShading(&fUniformManager), TextureDataBlock(textures)};
+        }
+    }
+
+    // Append a sampled texture.
     void add(sk_sp<TextureProxy> proxy, const SamplerDesc& samplerDesc) {
         fTextures.push_back({std::move(proxy), samplerDesc});
+    }
+
+    void tryShrinkCapacity() {
+        SkDEBUGCODE(this->checkReset());
+        fUniformManager.tryShrinkCapacity();
     }
 
     // Mimic the type-safe API available in UniformManager
@@ -410,24 +418,18 @@ public:
     template <typename T> void writeHalfArray(SkSpan<const T> t) {
         fUniformManager.writeHalfArray(t);
     }
-
     void write(const Uniform& u, const void* data) { fUniformManager.write(u, data); }
-
     void writePaintColor(const SkPMColor4f& color) { fUniformManager.writePaintColor(color); }
-
     void beginStruct(int baseAligment) { fUniformManager.beginStruct(baseAligment); }
     void endStruct() { fUniformManager.endStruct(); }
 
+    SkDEBUGCODE(UniformManager* uniformManager() { return &fUniformManager; })
 private:
     SkDEBUGCODE(friend class UniformExpectationsValidator;)
 
-    // Uniforms and textures are reset between draws but the PipelineDataGatherer is responsible
-    // for combining one set of extracted "paint" uniforms+textures with N "renderstep" uniforms
-    // and textures.
-    // TODO: Right now paint uniforms and renderstep uniforms are bound separately so rewind() only
-    // applies to the textures.
     UniformManager fUniformManager;
     skia_private::TArray<TextureDataBlock::SampledTexture> fTextures;
+
     int fPaintTextureCount = 0;
 };
 
@@ -436,22 +438,22 @@ class UniformExpectationsValidator {
 public:
     UniformExpectationsValidator(PipelineDataGatherer* gatherer,
                                  SkSpan<const Uniform> expectedUniforms,
-                                 bool isSubstruct=false)
-            : fGatherer(gatherer) {
-        fGatherer->fUniformManager.setExpectedUniforms(expectedUniforms, isSubstruct);
+                                 bool isSubstruct = false)
+            : fManager(gatherer->uniformManager()) {
+        fManager->setExpectedUniforms(expectedUniforms, isSubstruct);
     }
 
     ~UniformExpectationsValidator() {
-        fGatherer->fUniformManager.doneWithExpectedUniforms();
+        fManager->doneWithExpectedUniforms();
     }
 
 private:
-    PipelineDataGatherer* fGatherer;
+    UniformManager* fManager;
 
-    UniformExpectationsValidator(UniformExpectationsValidator &&) = delete;
-    UniformExpectationsValidator(const UniformExpectationsValidator &) = delete;
-    UniformExpectationsValidator &operator=(UniformExpectationsValidator &&) = delete;
-    UniformExpectationsValidator &operator=(const UniformExpectationsValidator &) = delete;
+    UniformExpectationsValidator(UniformExpectationsValidator&&) = delete;
+    UniformExpectationsValidator(const UniformExpectationsValidator&) = delete;
+    UniformExpectationsValidator& operator=(UniformExpectationsValidator&&) = delete;
+    UniformExpectationsValidator& operator=(const UniformExpectationsValidator&) = delete;
 };
 #endif // SK_DEBUG
 
@@ -460,10 +462,31 @@ private:
  * DrawPass. It de-duplicates gradient data by caching based on the SkGradientBaseShader pointer.
  */
 class FloatStorageManager : public SkRefCnt {
+    // Size limit for individual gradients (anything larger will be dropped)
+    static constexpr int kMaxGradientStops = 1024 * 1024; // ~5MB of data in the shader
+
+    // Size limit for the max buffer size. If a new draw would exceed this limit, we drop the draw.
+    // The float storage manager is used by all Devices in a Recorder and is reset at snap(),
+    // requiring a global flush to otherwise get a new buffer (which is undesirable). Instead, we
+    // assume that exceeding this limit happens in two situations:
+    //   1. Adversarial content, at which point correctness is not critical.
+    //   2. A truly bespoke application requiring 4GB of gradient color data should be having its
+    //      workload managed at the application level where it can snap Recordings.
+    //
+    // It is also likely that even if we accumulate this much CPU data, a GPU driver will fail to
+    // create a buffer for us to copy to, causing the snap() to fail.
+    static constexpr int kMaxStorageFloats =
+            static_cast<int>(std::numeric_limits<uint32_t>::max() / sizeof(float));
+    static_assert(std::numeric_limits<uint32_t>::max() / sizeof(float)
+                        <= (uint32_t) std::numeric_limits<int>::max());
 public:
-    FloatStorageManager() = default;
+    FloatStorageManager() { this->reset(); }
 
     void reset() {
+        // Remove the manually added refs on the keys in fGradientOffsetCache
+        for (auto [k, _] : fGradientOffsetCache) {
+            k->unref(); // k might be deleted at this point but we won't use it anymore
+        }
         fGradientStorage.clear();
         fGradientOffsetCache.reset();
     }
@@ -471,14 +494,29 @@ public:
     // Checks if data already exists for the requested gradient shader. If so, it returns
     // a nullptr and the existing offset. If not, it allocates space, caches the offset,
     // and returns a pointer to the start of the new data and the calculated offset.
+    //
+    // If it was not possible to store the gradient data, a nullptr and negative offset
+    // are returned to signal the error state.
     std::pair<float*, int> allocateGradientData(int numStops, const SkGradientBaseShader* shader) {
         SkASSERT(!this->isFinalized());
-        int* existingOffset = fGradientOffsetCache.find(shader->uniqueID());
+        if (numStops > kMaxGradientStops) {
+            return {nullptr, -1};
+        }
+
+        int* existingOffset = fGradientOffsetCache.find(shader);
         if (existingOffset) {
             return {nullptr, *existingOffset};
         }
         auto [ptr, offset] = this->allocateFloatData(numStops * 5); // 4 for color, 1 for offset
-        fGradientOffsetCache.set(shader->uniqueID(), offset);
+
+        // Only cache the storage if it was allocated successfully.
+        if (ptr) {
+            SkASSERT(offset >= 0);
+            // Since FloatStorageManager is single threaded, adding a ref and then storing in the
+            // map should be fine.
+            shader->ref();
+            fGradientOffsetCache.set(shader, offset);
+        }
 
         return {ptr, offset};
     }
@@ -486,8 +524,9 @@ public:
     bool finalize(DrawBufferManager* bufferMgr) {
         SkASSERT(!this->isFinalized());
         if (!fGradientStorage.empty()) {
-            auto [writer, bufferInfo] = bufferMgr->getSsboWriter(fGradientStorage.size(),
-                                                                 sizeof(float));
+            SkASSERT(fGradientStorage.size() <= kMaxStorageFloats);
+            auto [writer, bufferInfo, _] =
+                    bufferMgr->getMappedStorageBuffer(fGradientStorage.size(), sizeof(float));
             if (writer) {
                 writer.write(fGradientStorage.data(), fGradientStorage.size_bytes());
                 fBufferInfo = bufferInfo;
@@ -510,6 +549,9 @@ private:
     // of the new allocation and its offset from the beginning of the buffer.
     std::pair<float*, int> allocateFloatData(int floatCount) {
         int currentSize = fGradientStorage.size();
+        if (kMaxStorageFloats - floatCount < currentSize) {
+            return {nullptr, -1}; // We've accumulated too much
+        }
         fGradientStorage.resize(currentSize + floatCount);
         float* startPtr = fGradientStorage.begin() + currentSize;
 
@@ -520,8 +562,18 @@ private:
     // storage buffer can be bound once and accessed at random.
     SkTDArray<float> fGradientStorage;
 
-    // We use the shader's unique ID as a key to de-duplicate gradient data.
-    skia_private::THashMap<uint32_t, int> fGradientOffsetCache;
+    // We use the shader's address as a key to de-duplicate gradient data. Each key has a ref added
+    // when it's first put in the map. The map does not key off of sk_sp<SkGradientBaseShader> to as
+    // that is not compatible with SkGoodHash. These refs are dropped in reset(). While this extends
+    // the lifetime of the SkShaders, it only applies to large gradients. Hopefully clients are
+    // trying to reuse such shaders across frames already.
+    //
+    // If we didn't keep the shaders alive, we'd have to worry about cache collisions from
+    // re-allocations using the same address. Using a unique ID can wrap, leading to potential
+    // mismatches. Adding sufficient data to eliminate this risk (e.g. keying off the unique ID, the
+    // address, the number of color stops, AND a hash of the color data) is likely more expensive
+    // than taking a ref.
+    skia_private::THashMap<const SkGradientBaseShader*, int> fGradientOffsetCache;
 
     std::optional<BindBufferInfo> fBufferInfo = std::nullopt;
 };

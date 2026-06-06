@@ -21,6 +21,7 @@
 #include "include/ports/SkFontScanner_FreeType.h"
 #include "include/private/base/SkMalloc.h"
 #include "include/private/base/SkMutex.h"
+#include "include/private/base/SkTFitsIn.h"
 #include "include/private/base/SkTPin.h"
 #include "include/private/base/SkTemplates.h"
 #include "include/private/base/SkTo.h"
@@ -578,7 +579,7 @@ std::unique_ptr<SkAdvancedTypefaceMetrics> SkTypeface_FreeType::onGetAdvancedMet
         return nullptr;
     }
 
-    std::unique_ptr<SkAdvancedTypefaceMetrics> info(new SkAdvancedTypefaceMetrics);
+    auto info = std::make_unique<SkAdvancedTypefaceMetrics>();
     info->fPostScriptName.set(FT_Get_Postscript_Name(face));
 
     if (FT_HAS_MULTIPLE_MASTERS(face)) {
@@ -726,11 +727,11 @@ std::unique_ptr<SkScalerContext> SkTypeface_FreeType::onCreateScalerContextAsPro
         const SkScalerContextEffects& effects,
         const SkDescriptor* desc,
         SkTypeface* proxyTypeface) const {
-    std::unique_ptr<SkScalerContext_FreeType> scalerContext(new SkScalerContext_FreeType(
+    auto scalerContext = std::make_unique<SkScalerContext_FreeType>(
             *this,
             effects,
             desc,
-            proxyTypeface ? *proxyTypeface : *const_cast<SkTypeface_FreeType*>(this)));
+            proxyTypeface ? *proxyTypeface : *const_cast<SkTypeface_FreeType*>(this));
     if (scalerContext->success()) {
         return scalerContext;
     }
@@ -792,7 +793,8 @@ std::unique_ptr<SkFontData> SkTypeface_FreeType::cloneFontData(const SkFontArgum
     int axisCount = axisDefinitions.size();
 
     AutoSTMalloc<4, SkFontArguments::VariationPosition::Coordinate> currentPosition(axisCount);
-    int currentAxisCount = GetVariationDesignPosition(face, {currentPosition, axisCount});
+    int currentAxisCount = GetVariationDesignPosition(face,
+                                                      {currentPosition.data(), (size_t)axisCount});
 
     SkString name;
     AutoSTMalloc<4, SkFixed> axisValues(axisCount);
@@ -1136,7 +1138,7 @@ FT_Error SkScalerContext_FreeType::setupSize() {
 
 bool SkScalerContext_FreeType::getBoundsOfCurrentOutlineGlyph(FT_GlyphSlot glyph, SkRect* bounds) {
     if (glyph->format != FT_GLYPH_FORMAT_OUTLINE) {
-        SkASSERT(false);
+        SkDEBUGFAIL("unexpected format type");
         return false;
     }
     if (0 == glyph->outline.n_contours) {
@@ -1145,6 +1147,16 @@ bool SkScalerContext_FreeType::getBoundsOfCurrentOutlineGlyph(FT_GlyphSlot glyph
 
     FT_BBox bbox;
     FT_Outline_Get_CBox(&glyph->outline, &bbox);
+    // The FreeType docs say these will be 32 bits at most.
+    if (!SkTFitsIn<SkFDot6>(bbox.xMin) || !SkTFitsIn<SkFDot6>(bbox.xMax) ||
+        !SkTFitsIn<SkFDot6>(bbox.yMin) || !SkTFitsIn<SkFDot6>(bbox.yMax)) {
+        return false;
+    }
+
+    if (bbox.xMin >= bbox.xMax || bbox.yMin >= bbox.yMax) {
+        return false;
+    }
+
     *bounds = SkRect::MakeLTRB(SkFDot6ToScalar(bbox.xMin), -SkFDot6ToScalar(bbox.yMax),
                                SkFDot6ToScalar(bbox.xMax), -SkFDot6ToScalar(bbox.yMin));
     return true;
@@ -1398,11 +1410,11 @@ void SkScalerContext_FreeType::generateImage(const SkGlyph& glyph, void* imageBu
         SkASSERT(glyph.maskFormat() == SkMask::kARGB32_Format);
         SkBitmap dstBitmap;
         // TODO: mark this as sRGB when the blits will be sRGB.
-        dstBitmap.setInfo(SkImageInfo::Make(glyph.width(), glyph.height(),
-                                            kN32_SkColorType,
-                                            kPremul_SkAlphaType),
-                                            glyph.rowBytes());
-        dstBitmap.setPixels(imageBuffer);
+        dstBitmap.installPixels(
+                SkImageInfo::Make(
+                        glyph.width(), glyph.height(), kN32_SkColorType, kPremul_SkAlphaType),
+                imageBuffer,
+                glyph.rowBytes());
 
         SkCanvas canvas(dstBitmap);
         if constexpr (kSkShowTextBlitCoverage) {
@@ -2323,6 +2335,7 @@ SkTypeface::FactoryId SkFontScanner_FreeType::getFactoryId() const {
     static constexpr SkFourByteTag wghtTag = SkSetFourByteTag('w', 'g', 'h', 't');
     static constexpr SkFourByteTag wdthTag = SkSetFourByteTag('w', 'd', 't', 'h');
     static constexpr SkFourByteTag slntTag = SkSetFourByteTag('s', 'l', 'n', 't');
+    static constexpr SkFourByteTag italTag = SkSetFourByteTag('i', 't', 'a', 'l');
     int weight = SkFontStyle::kNormal_Weight;
     int width = SkFontStyle::kNormal_Width;
     SkFontStyle::Slant slant = SkFontStyle::kUpright_Slant;
@@ -2332,6 +2345,8 @@ SkTypeface::FactoryId SkFontScanner_FreeType::getFactoryId() const {
         slant = style->slant();
     }
 
+    std::optional<SkFixed> slnt_value;
+    std::optional<SkFixed> ital_value;
     for (int i = 0; i < axisDefinitions.size(); ++i) {
         const SkFontParameters::Variation::Axis& axisDefinition = axisDefinitions[i];
         const SkScalar axisMin = axisDefinition.min;
@@ -2400,19 +2415,34 @@ SkTypeface::FactoryId SkFontScanner_FreeType::getFactoryId() const {
                     width = SkFontDescriptor::SkFontStyleWidthForWidthAxisValue(wdthValue);
                 }
             }
-            if (axisDefinition.tag == slntTag && slant != SkFontStyle::kItalic_Slant) {
-                // https://docs.microsoft.com/en-us/typography/opentype/spec/dvaraxistag_slnt
-                // "Scale interpretation: Values can be interpreted as the angle,
-                // in counter-clockwise degrees, of oblique slant from whatever
-                // the designer considers to be upright for that font design."
-                if (axisValues[i] == 0) {
-                    slant = SkFontStyle::kUpright_Slant;
-                } else {
-                    slant = SkFontStyle::kOblique_Slant;
-                }
+            if (axisDefinition.tag == slntTag) {
+                slnt_value = axisValues[i];
+            }
+            if (axisDefinition.tag == italTag) {
+                ital_value = axisValues[i];
             }
         }
         // TODO: warn on defaulted axis?
+    }
+    // Value > 0 => +, value == 0 => 0, no value => _
+    // slnt\ital  _      0      +
+    //       _   init  !ital   ital
+    //       0  !oblq   uprt   ital
+    //       +   oblq   oblq   ital
+    if (ital_value && ital_value.value() != 0) {
+        slant = SkFontStyle::kItalic_Slant;
+    } else if (slnt_value && slnt_value.value() != 0) {
+        slant = SkFontStyle::kOblique_Slant;
+    } else if (ital_value && ital_value.value() == 0.0 && slnt_value && slnt_value.value() == 0.0) {
+        slant = SkFontStyle::kUpright_Slant;
+    } else if (ital_value && ital_value.value() == 0.0 && !slnt_value) {
+        if (slant == SkFontStyle::kItalic_Slant) {
+            slant = SkFontStyle::kUpright_Slant;
+        }
+    } else if (!ital_value && slnt_value && slnt_value.value() == 0.0) {
+        if (slant == SkFontStyle::kOblique_Slant) {
+            slant = SkFontStyle::kUpright_Slant;
+        }
     }
 
     if (style) {
