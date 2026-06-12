@@ -14,7 +14,7 @@
 #include "include/core/SkData.h"
 #include "include/core/SkDocument.h"
 #include "include/core/SkGraphics.h"
-#include "include/private/base/SkLog.h"
+#include "include/private/SkLog.h"
 #include "src/base/SkHalf.h"
 #include "src/base/SkLeanWindows.h"
 #include "src/base/SkNoDestructor.h"
@@ -1635,6 +1635,7 @@ int main(int argc, char** argv) {
     // If available, use PartitionAlloc as the memory allocator for DM. This allows catching
     // additional memory errors in tests that would otherwise go unnoticed.
     skiatest::InitializePartitionAllocForTesting();
+    skiatest::InitializeDanglingPointerChecksForTesting();
 #endif
 
     CommandLineFlags::Parse(argc, argv);

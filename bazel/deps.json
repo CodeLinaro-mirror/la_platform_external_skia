@@ -3,7 +3,7 @@
   "direct": [
     {
       "build_file": "//bazel/external/dawn:BUILD.bazel",
-      "commit": "58263faefe3c52fac4656825c6d55f85ee3c7536",
+      "commit": "dbeb906300358eb5c8f61e98a8f71f57285b714c",
       "name": "dawn",
       "remote": "https://dawn.googlesource.com/dawn.git"
     },
@@ -185,7 +185,7 @@
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers.git"
     },
     {
-      "commit": "f3f1169512c713d979a7aa1bc0c6c0fd89f0a85f",
+      "commit": "15f3ee1075170c786e9846abe0eebe315691b843",
       "name": "spirv_tools",
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools.git"
     },
@@ -209,7 +209,7 @@
     },
     {
       "build_file": "//bazel/external/vulkan_utility_libraries:BUILD.bazel",
-      "commit": "1eb9fdda3c16757aaf2fd16773733a90f519e50b",
+      "commit": "53f287e68c7367c6aa90ac5b2759b24af0aaa2c3",
       "name": "vulkan_utility_libraries",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Utility-Libraries"
     },
@@ -233,7 +233,7 @@
       "remote": "https://skia.googlesource.com/external/github.com/google/brotli.git"
     },
     {
-      "commit": "d16e32215c3ab90ba57c2e904a5344d85c7353e4",
+      "commit": "26b7a9b4417b3b0603967ffb02be6fd353e5324c",
       "name": "abseil_cpp",
       "remote": "https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp"
     },
