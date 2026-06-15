@@ -5,7 +5,7 @@ build = [
 cc_library_static {
     // Smaller version of Skia, without e.g. codecs, intended for use by RenderEngine.
     name: "libskia_renderengine",
-    whole_static_libs: select(release_flag("RELEASE_OUT_OF_PROCESS_RENDERING"), {
+    whole_static_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
         true: [
             "libskia_renderengine_oopr",
         ],
@@ -209,7 +209,7 @@ cc_defaults {
         "libz",
 
         // keep in sync with libskia_renderengine_oopr
-    ] + select(release_flag("RELEASE_OUT_OF_PROCESS_RENDERING"), {
+    ] + select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
         true: [
             "libft2",
         ],
@@ -220,7 +220,7 @@ cc_defaults {
     ],
 
     // keep in sync with libskia_renderengine_oopr
-    whole_static_libs: select(release_flag("RELEASE_OUT_OF_PROCESS_RENDERING"), {
+    whole_static_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
         true: [
             "libskia_rust_ffi",
             "libskrifa",
