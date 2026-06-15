@@ -164,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "fdbd11044b7ef264bf991ab3c71a85f2d17f5194",
+		Version: "5d7fd70ddbd69dd5a6be8a06262440947d23b75b",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
@@ -174,7 +174,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"dawn.googlesource.com/dawn": {
 		Id:      "dawn.googlesource.com/dawn",
-		Version: "9533d3296a2a39726f42409d97c726b970ad5211",
+		Version: "5dad4a08d68421a7105e77540c26d8bb639ff6d2",
 		Path:    "third_party/externals/dawn",
 	},
 	"infra/3pp/tools/ninja": {
@@ -184,7 +184,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/buildbot": {
 		Id:      "skia.googlesource.com/buildbot",
-		Version: "f8dc57844d37524d061a8a95fbfcf1105d24d4af",
+		Version: "09ad6a8da9bfdf2f53bfef743ec44b598bf964ff",
 		Path:    "infra/skia-infra",
 	},
 	"skia.googlesource.com/external/github.com/AOMediaCodec/libavif": {
@@ -264,7 +264,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia/tools/sk": {
 		Id:      "skia/tools/sk",
-		Version: "git_revision:f8dc57844d37524d061a8a95fbfcf1105d24d4af",
+		Version: "git_revision:09ad6a8da9bfdf2f53bfef743ec44b598bf964ff",
 		Path:    "bin",
 	},
 	"swiftshader.googlesource.com/SwiftShader": {
