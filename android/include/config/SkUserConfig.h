@@ -103,6 +103,10 @@
 #define SK_GL
 #endif
 
+#ifndef SK_GRAPHITE
+#define SK_GRAPHITE
+#endif
+
 #ifndef SK_HAS_WUFFS_LIBRARY
 #define SK_HAS_WUFFS_LIBRARY
 #endif
