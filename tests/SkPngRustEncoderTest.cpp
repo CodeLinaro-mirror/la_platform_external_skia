@@ -53,6 +53,7 @@ DEF_TEST(RustEncodePng_smoke_test, r) {
     REPORTER_ASSERT(r, success);
 }
 
+#ifdef SK_CODEC_USES_PNG_WITH_RUST_FOR_ANDROID
 DEF_TEST(RustEncodePng_gainmap, r) {
     SkColorType colorTypes[] = {
             kRGBA_8888_SkColorType,
@@ -98,13 +99,6 @@ DEF_TEST(RustEncodePng_gainmap, r) {
                                                                   baseBitmap.getPixels(),
                                                                   baseBitmap.rowBytes()));
 
-        // We only verify decoding the gainmap if the active decoder supports it.
-        // In the test runner (dm), the Rust decoder takes precedence if enabled, and it only
-        // supports gainmaps if Android support is enabled. Otherwise, we fall back to the
-        // libpng decoder, which always supports gainmaps if enabled.
-#if (defined(SK_CODEC_DECODES_PNG_WITH_RUST) &&           \
-     defined(SK_CODEC_USES_PNG_WITH_RUST_FOR_ANDROID)) || \
-        (!defined(SK_CODEC_DECODES_PNG_WITH_RUST) && defined(SK_CODEC_DECODES_PNG_WITH_LIBPNG))
         std::unique_ptr<SkAndroidCodec> androidCodec =
                 SkAndroidCodec::MakeFromCodec(std::move(baseCodec));
         REPORTER_ASSERT(r, androidCodec);
@@ -146,7 +140,6 @@ DEF_TEST(RustEncodePng_gainmap, r) {
         }
 
         skiatest::ExpectApproxEqInfo(r, sourceGainmapInfo, gainmapInfo);
-#endif
     }
 }
 
@@ -187,3 +180,4 @@ DEF_TEST(RustEncodePng_sBIT, r) {
         }
     }
 }
+#endif

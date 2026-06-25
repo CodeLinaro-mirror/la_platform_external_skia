@@ -117,6 +117,7 @@ private:
     SkWStream* fStream = nullptr;  // Non-owning pointer.
 };
 
+#ifdef SK_CODEC_USES_PNG_WITH_RUST_FOR_ANDROID
 std::vector<uint8_t> GetSbitData(SkColorType colorType) {
     switch (colorType) {
         case kRGBA_F16Norm_SkColorType:
@@ -248,6 +249,10 @@ bool WriteGainmapChunks(rust_png::Writer& writer, const SkPngRustEncoder::Option
     }
     return true;
 }
+#else
+inline bool WriteSbitChunk(rust_png::Writer&, SkColorType, rust_png::ColorType) { return true; }
+inline bool WriteGainmapChunks(rust_png::Writer&, const SkPngRustEncoder::Options&) { return true; }
+#endif
 
 }  // namespace
 
