@@ -1134,13 +1134,6 @@ filegroup {
 }
 
 filegroup {
-    name: "libskia_jpegxl_srcs",
-    srcs: [
-        "src/codec/SkJpegxlCodec.cpp",
-    ],
-}
-
-filegroup {
     name: "libskia_srcs",
     srcs: [
         "client_utils/android/BitmapRegionDecoder.cpp",

@@ -3,7 +3,7 @@
   "direct": [
     {
       "build_file": "//bazel/external/dawn:BUILD.bazel",
-      "commit": "636a470ddb7f53d1316ae740e2e843697bf8595a",
+      "commit": "9c5cdb25bf88bcc0346f5acac9b0c21bfea80de9",
       "name": "dawn",
       "remote": "https://dawn.googlesource.com/dawn.git"
     },
@@ -127,14 +127,8 @@
     },
     {
       "build_file": "//bazel/external/libjxl:BUILD.bazel",
-      "commit": "332feb17d17311c748445f7ee75c4fb55cc38530",
+      "commit": "a205468bc5d3a353fb15dae2398a101dff52f2d3",
       "name": "libjxl",
-      "patch_cmds": [
-        "rm -f lib/BUILD tools/BUILD"
-      ],
-      "patch_cmds_win": [
-        "del /f /q lib\\BUILD tools\\BUILD"
-      ],
       "remote": "https://chromium.googlesource.com/external/gitlab.com/wg1/jpeg-xl.git"
     },
     {
@@ -186,7 +180,7 @@
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/SPIRV-Cross"
     },
     {
-      "commit": "c63848ecf2200425511319fd8bf2c17b751e501e",
+      "commit": "daa093dd29aab8cbb6562b808370562f56e399fb",
       "name": "spirv_headers",
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers.git"
     },
@@ -239,12 +233,12 @@
       "remote": "https://skia.googlesource.com/external/github.com/google/brotli.git"
     },
     {
-      "commit": "7808b6332fd5a14b7a8f7c76db9d1b78f5fc1117",
+      "commit": "7cb4ce55353602692ed0ff544584d51f4468b440",
       "name": "abseil_cpp",
       "remote": "https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp"
     },
     {
-      "commit": "457c891775a7397bdb0376bb1031e6e027af1c48",
+      "commit": "424360251cdcfc314cfc528f53c872ecd63af0f0",
       "name": "highway",
       "remote": "https://chromium.googlesource.com/external/github.com/google/highway.git"
     }

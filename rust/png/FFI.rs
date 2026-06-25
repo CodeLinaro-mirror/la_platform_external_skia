@@ -2,6 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+// avoid issue in G3
+#![allow(unused_attributes)]
+
 //! This crate provides C++ bindings for the `png` Rust crate.
 //!
 //! The public API of this crate is the C++ API declared by the `#[cxx::bridge]`
@@ -217,6 +220,7 @@ mod ffi {
 
         type Writer;
         fn write_text_chunk(self: &mut Writer, keyword: &[u8], text: &[u8]) -> EncodingResult;
+        fn write_chunk(self: &mut Writer, name: &[u8; 4], data: &[u8]) -> EncodingResult;
         fn convert_writer_into_stream_writer(writer: Box<Writer>) -> Box<ResultOfStreamWriter>;
 
         type ResultOfStreamWriter;
@@ -924,8 +928,7 @@ impl Reader {
         row: &[u8],
         bits_per_pixel: u8,
     ) {
-        let Some(png::InterlaceInfo::Adam7(ref adam7info)) = self.last_interlace_info.as_ref()
-        else {
+        let Some(png::InterlaceInfo::Adam7(adam7info)) = self.last_interlace_info.as_ref() else {
             panic!("This function should only be called after decoding an interlaced row");
         };
         png::expand_interlaced_row(img, img_row_stride, row, adam7info, bits_per_pixel);
@@ -1065,6 +1068,12 @@ impl Writer {
 
         let chunk = png::text_metadata::TEXtChunk { keyword, text };
         let result = self.0.write_text_chunk(&chunk);
+        result.as_ref().err().into()
+    }
+
+    fn write_chunk(&mut self, name: &[u8; 4], data: &[u8]) -> ffi::EncodingResult {
+        let chunk_type = png::chunk::ChunkType(*name);
+        let result = self.0.write_chunk(chunk_type, data);
         result.as_ref().err().into()
     }
 }
