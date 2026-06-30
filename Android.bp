@@ -44,12 +44,17 @@ cc_library_static {
         "libft2",
     ],
     whole_static_libs: [
-        "libskia_rust_ffi",
+        "libskia_fontations_rust_ffi",
+        "libskia_png_rust_ffi",
+        "libskia_rust_common",
         "libskrifa",
     ],
     srcs: [
         ":libskia_renderengine_srcs",
         ":libskia_renderengine_oopr_srcs",
+        // Temporary: added here to bootstrap the Rust PNG FFI.
+        // Will be removed once the upstream roll lands and adds it to Android.gen.bp.
+        "rust/common/SkStreamAdapter.cpp",
     ],
     local_include_dirs: [
         "renderengine_oopr",
@@ -59,6 +64,7 @@ cc_library_static {
     ],
     generated_headers: [
         "libskia_cxx_bridge_header",
+        "libskia_compat_cxx_bridge_header",
     ],
     generated_sources: [
         "libskia_cxx_bridge_code",
@@ -73,9 +79,9 @@ cc_library_static {
 // should be tracked by the Soong build. If not, it will be necessary to find
 // some means of adding them as dependencies here.
 rust_ffi_static {
-    name: "libskia_rust_ffi",
+    name: "libskia_fontations_rust_ffi",
     host_supported: true,
-    crate_name: "skia",
+    crate_name: "skia_fontations",
     srcs: ["src/ports/fontations/src/ffi.rs"],
     include_dirs: ["src/ports/fontations/src"],
     rustlibs: [
@@ -92,11 +98,51 @@ rust_ffi_static {
     },
 }
 
+rust_library_rlib {
+    name: "libskia_rust_common",
+    host_supported: true,
+    crate_name: "skia_rust_common",
+    srcs: ["rust/common/io_traits_ffi.rs"],
+    rustlibs: ["libcxx"],
+    features: ["cxx"],
+    target: {
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
+rust_ffi_static {
+    name: "libskia_png_rust_ffi",
+    host_supported: true,
+    crate_name: "skia_png",
+    srcs: ["rust/png/FFI.rs"],
+    include_dirs: ["rust/png"],
+    rustlibs: [
+        "libcxx",
+        "libpng_rust",
+        "libskia_rust_common",
+    ],
+    features: [
+        "cxx",
+        "for_android",
+    ],
+    target: {
+        windows: {
+            enabled: true,
+        },
+    },
+}
+
 gensrcs {
     name: "libskia_cxx_bridge_code",
     tools: ["cxxbridge"],
     cmd: "$(location cxxbridge) $(in) >> $(out)",
-    srcs: ["src/ports/fontations/src/ffi.rs"],
+    srcs: [
+        "src/ports/fontations/src/ffi.rs",
+        "rust/png/FFI.rs",
+        "rust/common/io_traits_ffi.rs",
+    ],
     output_extension: "cpp",
 }
 
@@ -104,9 +150,20 @@ gensrcs {
     name: "libskia_cxx_bridge_header",
     tools: ["cxxbridge"],
     cmd: "$(location cxxbridge) $(in) --header >> $(out)",
-    srcs: ["src/ports/fontations/src/ffi.rs"],
+    srcs: [
+        "src/ports/fontations/src/ffi.rs",
+        "rust/png/FFI.rs",
+        "rust/common/io_traits_ffi.rs",
+    ],
     output_extension: "rs.h",
     export_include_dirs: ["."],
+}
+
+genrule {
+    name: "libskia_compat_cxx_bridge_header",
+    srcs: [":cxx-bridge-header"],
+    cmd: "cp $(in) $(out)",
+    out: ["third_party/rust/cxx/v1/cxx.h"],
 }
 
 cc_library_static {
@@ -132,9 +189,13 @@ cc_library_static {
     ],
     srcs: [
         ":libskia_srcs",
+        // Temporary: added here to bootstrap the Rust PNG FFI.
+        // Will be removed once the upstream roll lands and adds it to Android.gen.bp.
+        "rust/common/SkStreamAdapter.cpp",
     ],
     generated_headers: [
         "libskia_cxx_bridge_header",
+        "libskia_compat_cxx_bridge_header",
     ],
     generated_sources: [
         "libskia_cxx_bridge_code",
@@ -222,7 +283,9 @@ cc_defaults {
     // keep in sync with libskia_renderengine_oopr
     whole_static_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
         true: [
-            "libskia_rust_ffi",
+            "libskia_fontations_rust_ffi",
+            "libskia_png_rust_ffi",
+            "libskia_rust_common",
             "libskrifa",
         ],
         default: [],
@@ -264,7 +327,9 @@ cc_defaults {
         "-DSK_PDF_USE_HARFBUZZ_SUBSET",
     ],
     whole_static_libs: [
-        "libskia_rust_ffi",
+        "libskia_fontations_rust_ffi",
+        "libskia_png_rust_ffi",
+        "libskia_rust_common",
         "libskrifa",
     ],
     target: {
