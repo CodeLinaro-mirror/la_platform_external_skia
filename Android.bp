@@ -159,8 +159,14 @@ gensrcs {
     export_include_dirs: ["."],
 }
 
-genrule {
+cc_genrule {
     name: "libskia_compat_cxx_bridge_header",
+    host_supported: true,
+    target: {
+        windows: {
+            enabled: true,
+        },
+    },
     srcs: [":cxx-bridge-header"],
     cmd: "cp $(in) $(out)",
     out: ["third_party/rust/cxx/v1/cxx.h"],
