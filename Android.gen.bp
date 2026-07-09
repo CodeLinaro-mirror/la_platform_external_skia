@@ -92,8 +92,7 @@ cc_defaults {
 }
 
 cc_defaults {
-    name: "skia_defaults",
-    defaults: ["skia_arch_defaults"],
+    name: "skia_flags_defaults",
     cflags: [
         "-U_FORTIFY_SOURCE",
         "-DATRACE_TAG=ATRACE_TAG_VIEW",
@@ -146,6 +145,14 @@ cc_defaults {
     sanitize: {
         blocklist: "libskia_blocklist.txt",
     },
+}
+
+cc_defaults {
+    name: "skia_defaults",
+    defaults: [
+        "skia_arch_defaults",
+        "skia_flags_defaults",
+    ],
 }
 
 filegroup {
