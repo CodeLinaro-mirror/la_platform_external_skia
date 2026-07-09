@@ -91,6 +91,16 @@ struct BindingList {
         }
         return false;
     }
+
+    SK_ALWAYS_INLINE void addDraw(Draw* draw, bool backToFront) {
+        fBounds.join(draw->fDrawParams->drawBounds());
+        fDrawCount++;
+        if (backToFront) {
+            fDraws.addToTail(draw);
+        } else {
+            fDraws.addToHead(draw);
+        }
+    }
 };
 
 struct Layer {
@@ -132,7 +142,7 @@ struct Layer {
     //
     // This was implemented in https://review.skia.org/1171836 and slightly regresses performance
     // due to the overhead it introduces.
-    template <bool kIsStencil, bool kForwards>
+    template <bool kIsStencil>
     SK_ALWAYS_INLINE std::pair<BoundsTest, BindingList*> test(bool isDepthOnly,
                                                               const Rect& drawBounds,
                                                               const LayerKey& key,
@@ -140,17 +150,15 @@ struct Layer {
                                                               BindingList* startList,
                                                               bool matchUniform) {
         BindingList* foundMatch = nullptr;
-        BindingList* list;
-        BindingList* end;
-        if constexpr (kForwards) {
-            list = startList ? startList->fNext : fBindings.head();
-            end = nullptr;
-        } else {
-            list = fBindings.tail();
-            end = startList ? startList->fPrev : nullptr;
-        }
-        // Advancement is also constexpr
-        for (; list != end; list = kForwards ? list->fNext : list->fPrev) {
+        BindingList* list = fBindings.tail();
+        BindingList* end = startList ? startList->fPrev : nullptr;
+
+        // Always iterate backwards from the tail, we do this because most draws (including depth-
+        // only clip draws) must maintain painter's order so we can early out if they overlap with
+        // a more recent draw. In the event that there isn't any color dependency, we're just
+        // searching for a disjoint binding match and then whether or not to start from the front or
+        // the back is arbitrary
+        for (; list != end; list = list->fPrev) {
             if (list->fKey.isEqual(key, matchUniform)) {
                 // A side effect of the layer key system is that a non-shading stencil step and a
                 // depth-only draw can generate a valid match. While this allows the two render
@@ -207,42 +215,26 @@ struct Layer {
         return {foundMatch ? BoundsTest::kCompatibleOverlap : BoundsTest::kDisjoint, foundMatch};
     }
 
-    SK_ALWAYS_INLINE BindingList* add(bool isChild,
-                                      bool isDepthOnly,
-                                      SkArenaAllocWithReset* alloc,
-                                      BindingList* list,
-                                      BindingList* parentList,
-                                      const LayerKey& key,
-                                      Draw* draw,
-                                      const RenderStep* step,
-                                      bool insertBefore) {
-        if (list) {
-            list->fBounds.join(draw->fDrawParams->drawBounds());
-        } else {
-            fListOrder = fListOrder.next();
-            list = alloc->make<BindingList>(fListOrder, isDepthOnly);
-            list->fKey = key;
-            list->fStep = const_cast<RenderStep*>(step);
-            list->fBounds = draw->fDrawParams->drawBounds();
-            if (isDepthOnly) {
-                if (isChild) {
-                    SkASSERT(parentList);
-                    fBindings.addAfter(list, parentList);
-                } else {
-                    fBindings.addToHead(list);
-                }
+    SK_ALWAYS_INLINE BindingList* addNewBinding(bool isDepthOnly,
+                                                SkArenaAllocWithReset* alloc,
+                                                BindingList* parentList,
+                                                const LayerKey& key,
+                                                const RenderStep* step) {
+        fListOrder = fListOrder.next();
+        BindingList* list = alloc->make<BindingList>(fListOrder, isDepthOnly);
+        list->fKey = key;
+        list->fStep = const_cast<RenderStep*>(step);
+        list->fBounds = Rect::InfiniteInverted();
+
+        if (isDepthOnly) {
+            if (parentList) {
+                fBindings.addAfter(list, parentList);
             } else {
-                fBindings.addToTail(list);
+                fBindings.addToHead(list);
             }
-        }
-
-        if (insertBefore) {
-            list->fDraws.addToHead(draw);
         } else {
-            list->fDraws.addToTail(draw);
+            fBindings.addToTail(list);
         }
-
-        list->fDrawCount++;
 
         return list;
     }

@@ -92,8 +92,7 @@ cc_defaults {
 }
 
 cc_defaults {
-    name: "skia_defaults",
-    defaults: ["skia_arch_defaults"],
+    name: "skia_flags_defaults",
     cflags: [
         "-U_FORTIFY_SOURCE",
         "-DATRACE_TAG=ATRACE_TAG_VIEW",
@@ -146,6 +145,14 @@ cc_defaults {
     sanitize: {
         blocklist: "libskia_blocklist.txt",
     },
+}
+
+cc_defaults {
+    name: "skia_defaults",
+    defaults: [
+        "skia_arch_defaults",
+        "skia_flags_defaults",
+    ],
 }
 
 filegroup {
@@ -1114,10 +1121,13 @@ filegroup {
     // TODO(b/515434364): clean this up once it's no longer needed.
     name: "libskia_renderengine_oopr_srcs",
     srcs: [
+        "rust/common/SkStreamAdapter.cpp",
         "src/codec/SkIcoCodec.cpp",
         "src/codec/SkPngCodec.cpp",
         "src/codec/SkPngCodecBase.cpp",
         "src/codec/SkPngCompositeChunkReader.cpp",
+        "src/codec/SkPngRustCodec.cpp",
+        "src/codec/SkPngRustDecoder.cpp",
         "src/ports/SkFontHost_FreeType.cpp",
         "src/ports/SkFontHost_FreeType_common.cpp",
         "src/ports/SkFontScanner_fontations.cpp",
@@ -1140,6 +1150,7 @@ filegroup {
         "client_utils/android/FrontBufferedStream.cpp",
         "modules/skcms/skcms.cc",
         "modules/skcms/src/skcms_TransformBaseline.cc",
+        "rust/common/SkStreamAdapter.cpp",
         "src/android/SkAndroidFrameworkUtils.cpp",
         "src/android/SkAnimatedImage.cpp",
         "src/capture/SkCapture.cpp",
@@ -1178,6 +1189,8 @@ filegroup {
         "src/codec/SkPngCodec.cpp",
         "src/codec/SkPngCodecBase.cpp",
         "src/codec/SkPngCompositeChunkReader.cpp",
+        "src/codec/SkPngRustCodec.cpp",
+        "src/codec/SkPngRustDecoder.cpp",
         "src/codec/SkSampledCodec.cpp",
         "src/codec/SkSampler.cpp",
         "src/codec/SkSwizzler.cpp",
@@ -1463,6 +1476,8 @@ filegroup {
         "src/encode/SkJpegGainmapEncoder.cpp",
         "src/encode/SkPngEncoderBase.cpp",
         "src/encode/SkPngEncoderImpl.cpp",
+        "src/encode/SkPngRustEncoder.cpp",
+        "src/encode/SkPngRustEncoderImpl.cpp",
         "src/encode/SkWebpEncoderImpl.cpp",
         "src/image/SkImage.cpp",
         "src/image/SkImage_AndroidFactories.cpp",
@@ -2953,10 +2968,16 @@ cc_defaults {
         "modules/skunicode/tests/SkUnicodeTest.cpp",
         "modules/svg/tests/Filters.cpp",
         "modules/svg/tests/Text.cpp",
+        "rust/common/SkStreamAdapter.cpp",
         "src/codec/SkIcoCodec.cpp",
         "src/codec/SkPngCodec.cpp",
         "src/codec/SkPngCodecBase.cpp",
         "src/codec/SkPngCompositeChunkReader.cpp",
+        "src/codec/SkPngRustCodec.cpp",
+        "src/codec/SkPngRustDecoder.cpp",
+        "src/encode/SkPngEncoderBase.cpp",
+        "src/encode/SkPngRustEncoder.cpp",
+        "src/encode/SkPngRustEncoderImpl.cpp",
         "src/gpu/ganesh/vk/GrVkSecondaryCBDrawContext.cpp",
         "src/ports/SkFontScanner_fontations.cpp",
         "src/ports/SkTypeface_fontations.cpp",
@@ -3301,6 +3322,8 @@ cc_defaults {
         "tests/SkJpegXmpTest.cpp",
         "tests/SkMallocTest.cpp",
         "tests/SkPathRangeIterTest.cpp",
+        "tests/SkPngRustDecoderTest.cpp",
+        "tests/SkPngRustEncoderTest.cpp",
         "tests/SkRasterPipelineOptsTest.cpp",
         "tests/SkRasterPipelineTest.cpp",
         "tests/SkRemoteGlyphCacheTest.cpp",
