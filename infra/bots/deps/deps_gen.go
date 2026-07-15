@@ -29,7 +29,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/angle/angle": {
 		Id:      "chromium.googlesource.com/angle/angle",
-		Version: "c1a25085dd9e4a8cd6c72be278c0b4bdf6ce2824",
+		Version: "0bdeec3fc0d336f7da2b10d23fe2cf2f4ccd4fed",
 		Path:    "third_party/externals/angle2",
 	},
 	"chromium.googlesource.com/chromium/agents": {
@@ -164,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "abe1fefc22af455fb0c0ffd11048d13c46fcae9b",
+		Version: "13b031f420f4ed9ff39b567e386972814422a3c6",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
