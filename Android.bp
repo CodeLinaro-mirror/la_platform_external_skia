@@ -43,23 +43,18 @@ cc_library_static {
     shared_libs: [
         "libft2",
     ],
-    target: {
-        android: {
-            shared_libs: [
-                // keep in sync with skia_renderengine_deps
-                "libskia_fontations_rust_ffi",
-            ],
-        },
-        host: {
-            whole_static_libs: [
-                // keep in sync with skia_renderengine_deps
-                "libskia_fontations_rust_ffi",
-            ],
-        },
-    },
+    whole_static_libs: [
+        "libskia_fontations_rust_ffi",
+        "libskia_png_rust_ffi",
+        "libskia_rust_common",
+        "libskrifa",
+    ],
     srcs: [
         ":libskia_renderengine_srcs",
         ":libskia_renderengine_oopr_srcs",
+        // Temporary: added here to bootstrap the Rust PNG FFI.
+        // Will be removed once the upstream roll lands and adds it to Android.gen.bp.
+        "rust/common/SkStreamAdapter.cpp",
     ],
     local_include_dirs: [
         "renderengine_oopr",
@@ -79,101 +74,64 @@ cc_library_static {
     ],
 }
 
-// C++ implementation of the Rust-to-C++ and C++-to-Rust bridge stubs.
-// Compiled on Android device targets to allow dynamic FFI linkage with the Rust FFI
-// shared libraries (preventing circular dependency and hidden visibility issues).
-// Host targets compile these stubs directly into libskia.
-cc_library_static {
-    name: "libskia_cxx_bridge_cpp_impl",
-    host_supported: false,
-    defaults: ["skia_flags_defaults"],
-    srcs: [
-        "rust/common/SkStreamAdapter.cpp",
-    ],
-    generated_sources: [
-        "libskia_cxx_bridge_code",
-    ],
-    generated_headers: [
-        "libskia_cxx_bridge_header",
-        "libskia_compat_cxx_bridge_header",
-        "cxx-bridge-header",
-    ],
-    export_generated_headers: [
-        "libskia_cxx_bridge_header",
-        "libskia_compat_cxx_bridge_header",
-    ],
-    apex_available: [
-        "//apex_available:platform",
-        "//apex_available:anyapex",
-    ],
-    min_sdk_version: "29",
-    local_include_dirs: [
-        "android",
-    ],
-}
-
-rust_defaults {
-    name: "skia_rust_defaults",
+// Skia's ffi.rs pulls in a number of additional rust sources.
+// There isn't anywhere to explicitly mention them here, but the dependency
+// should be tracked by the Soong build. If not, it will be necessary to find
+// some means of adding them as dependencies here.
+rust_ffi_static {
+    name: "libskia_fontations_rust_ffi",
     host_supported: true,
-    features: ["cxx"],
-    prefer_rlib: true,
+    crate_name: "skia_fontations",
+    srcs: ["src/ports/fontations/src/ffi.rs"],
+    include_dirs: ["src/ports/fontations/src"],
     rustlibs: [
         "libcxx",
+        "libskrifa",
+        "libread_fonts",
+        "libfont_types",
     ],
+    features: ["cxx"],
     target: {
-        android: {
-            whole_static_libs: [
-                "libskia_cxx_bridge_cpp_impl",
-            ],
-        },
-        host: {
-            shared: {
-                enabled: false,
-            },
-        },
         windows: {
             enabled: true,
         },
     },
 }
 
-// Skia's ffi.rs pulls in a number of additional rust sources.
-// There isn't anywhere to explicitly mention them here, but the dependency
-// should be tracked by the Soong build. If not, it will be necessary to find
-// some means of adding them as dependencies here.
-rust_ffi {
-    name: "libskia_fontations_rust_ffi",
-    defaults: ["skia_rust_defaults"],
-    crate_name: "skia_fontations",
-    srcs: ["src/ports/fontations/src/ffi.rs"],
-    include_dirs: ["src/ports/fontations/src"],
-    rustlibs: [
-        "libskrifa",
-        "libread_fonts",
-        "libfont_types",
-    ],
-}
-
-rust_library {
+rust_library_rlib {
     name: "libskia_rust_common",
-    defaults: ["skia_rust_defaults"],
+    host_supported: true,
     crate_name: "skia_rust_common",
     srcs: ["rust/common/io_traits_ffi.rs"],
+    rustlibs: ["libcxx"],
+    features: ["cxx"],
+    target: {
+        windows: {
+            enabled: true,
+        },
+    },
 }
 
-rust_ffi {
+rust_ffi_static {
     name: "libskia_png_rust_ffi",
-    defaults: ["skia_rust_defaults"],
+    host_supported: true,
     crate_name: "skia_png",
     srcs: ["rust/png/FFI.rs"],
     include_dirs: ["rust/png"],
     rustlibs: [
+        "libcxx",
         "libpng_rust",
         "libskia_rust_common",
     ],
     features: [
+        "cxx",
         "for_android",
     ],
+    target: {
+        windows: {
+            enabled: true,
+        },
+    },
 }
 
 gensrcs {
@@ -237,6 +195,9 @@ cc_library_static {
     ],
     srcs: [
         ":libskia_srcs",
+        // Temporary: added here to bootstrap the Rust PNG FFI.
+        // Will be removed once the upstream roll lands and adds it to Android.gen.bp.
+        "rust/common/SkStreamAdapter.cpp",
     ],
     generated_headers: [
         "libskia_cxx_bridge_header",
@@ -324,16 +285,20 @@ cc_defaults {
     static_libs: [
         "libarect",
     ],
+
+    // keep in sync with libskia_renderengine_oopr
+    whole_static_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
+        true: [
+            "libskia_fontations_rust_ffi",
+            "libskia_png_rust_ffi",
+            "libskia_rust_common",
+            "libskrifa",
+        ],
+        default: [],
+    }),
     target: {
         android: {
-            shared_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
-                true: [
-                    // keep in sync with libskia_renderengine_oopr
-                    "libskia_fontations_rust_ffi",
-                ],
-                default: [],
-            }) + [
-                "libskia_png_rust_ffi",
+            shared_libs: [
                 "libEGL",
                 "libGLESv2",
                 "libvulkan",
@@ -344,18 +309,6 @@ cc_defaults {
             ],
             export_shared_lib_headers: [
                 "libvulkan",
-            ],
-        },
-        host: {
-            whole_static_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
-                true: [
-                    // keep in sync with libskia_renderengine_oopr
-                    "libskia_fontations_rust_ffi",
-                ],
-                default: [],
-            }) + [
-                "libskia_png_rust_ffi",
-                "libskia_rust_common",
             ],
         },
     },
@@ -379,24 +332,20 @@ cc_defaults {
     cflags: [
         "-DSK_PDF_USE_HARFBUZZ_SUBSET",
     ],
+    whole_static_libs: [
+        "libskia_fontations_rust_ffi",
+        "libskia_png_rust_ffi",
+        "libskia_rust_common",
+        "libskrifa",
+    ],
     target: {
         android: {
             shared_libs: [
                 "libmediandk", // Needed to link libcrabbyavif_ffi in some configurations.
                 "libdng_sdk",
-                "libskia_fontations_rust_ffi",
-                "libskia_png_rust_ffi",
             ],
             whole_static_libs: [
                 "libcrabbyavif_ffi",
-                "libcxx",
-            ],
-        },
-        host: {
-            whole_static_libs: [
-                "libskia_fontations_rust_ffi",
-                "libskia_png_rust_ffi",
-                "libskia_rust_common",
             ],
         },
         host_linux: {
