@@ -1144,6 +1144,13 @@ filegroup {
 }
 
 filegroup {
+    name: "libskia_jpegxl_srcs",
+    srcs: [
+        "src/codec/SkJpegxlCodec.cpp",
+    ],
+}
+
+filegroup {
     name: "libskia_srcs",
     srcs: [
         "client_utils/android/BitmapRegionDecoder.cpp",
@@ -3049,6 +3056,7 @@ cc_defaults {
         "tests/DequeTest.cpp",
         "tests/DescriptorTest.cpp",
         "tests/DeviceTest.cpp",
+        "tests/DirectMaskLimitTest.cpp",
         "tests/DiscardableMemoryPoolTest.cpp",
         "tests/DiscardableMemoryTest.cpp",
         "tests/DrawBitmapRectTest.cpp",
@@ -5096,6 +5104,7 @@ cc_defaults {
         "tests/DequeTest.cpp",
         "tests/DescriptorTest.cpp",
         "tests/DeviceTest.cpp",
+        "tests/DirectMaskLimitTest.cpp",
         "tests/DiscardableMemoryPoolTest.cpp",
         "tests/DiscardableMemoryTest.cpp",
         "tests/DrawBitmapRectTest.cpp",
