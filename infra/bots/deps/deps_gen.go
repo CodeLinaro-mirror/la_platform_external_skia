@@ -29,7 +29,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/angle/angle": {
 		Id:      "chromium.googlesource.com/angle/angle",
-		Version: "d6247827bfd0df0cb05dd78636ac7ba976f29933",
+		Version: "80d7934629532672f59d557035d0544cfa90e848",
 		Path:    "third_party/externals/angle2",
 	},
 	"chromium.googlesource.com/chromium/agents": {
@@ -164,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "f7e4835de10552c6242a6ed1256b9b45af6119f9",
+		Version: "218432abf71f7132c903be1dc43ad7e7860f2012",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
@@ -174,7 +174,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"dawn.googlesource.com/dawn": {
 		Id:      "dawn.googlesource.com/dawn",
-		Version: "1b6954523e35b1c378c8d4ba8d80ead0b63486cf",
+		Version: "7c60d39b65ee0951585bd96dbdba09396afd0947",
 		Path:    "third_party/externals/dawn",
 	},
 	"infra/3pp/tools/ninja": {
