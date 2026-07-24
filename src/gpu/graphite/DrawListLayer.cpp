@@ -50,7 +50,7 @@ std::pair<Layer*, BindingList*> DrawListLayer::searchBackwards(
         const LayerKey& key,
         SkEnumBitMask<BoundsFlags> testMask,
         const DrawParams* drawParams,
-        const Layer* stop) {
+        CompressedPaintersOrder stop) {
     Layer* targetLayer = nullptr;
     BindingList* targetMatch = nullptr;
     BindingList* forwardMerge = nullptr;
@@ -100,7 +100,7 @@ std::pair<Layer*, BindingList*> DrawListLayer::searchBackwards(
             forwardMerge = match;
         }
 
-        if (!SkToBool(result & BoundsTestResult::kAllowedBeforeLayer) || current == stop) {
+        if (!SkToBool(result & BoundsTestResult::kAllowedBeforeLayer) || current->fOrder == stop) {
             break;
         } else {
             current = current->fPrev;
@@ -117,7 +117,7 @@ std::pair<Layer*, BindingList*> DrawListLayer::searchBackwards(
         }
     }
 
-    SkASSERT(!targetLayer || !stop || targetLayer->fOrder >= stop->fOrder);
+    SkASSERT(!targetLayer || targetLayer->fOrder >= stop);
 
     if (!targetLayer) {
         fOrderCounter = fOrderCounter.next();
@@ -171,17 +171,17 @@ BindingList* DrawListLayer::findOrCreateBindingInLayer(Layer* layer,
 //     *all depth only draws* which affect this draw. Thus, it is the earliest possible layer that
 //     the clipped draw could be inserted into, so it is used as the starting point for a *forward*
 //     search.
-std::pair<DrawParams*, Insertion> DrawListLayer::recordDraw(const Renderer* renderer,
-                                                            const Transform& localToDevice,
-                                                            const Geometry& geometry,
-                                                            const Clip& clip,
-                                                            DrawOrder ordering,
-                                                            UniquePaintParamsID paintID,
-                                                            SkEnumBitMask<DstUsage> dstUsage,
-                                                            BarrierType barrierBeforeDraws,
-                                                            PipelineDataGatherer* gatherer,
-                                                            const StrokeStyle* stroke,
-                                                            const Insertion& latestInsertion) {
+std::pair<DrawParams*, Layer*> DrawListLayer::recordDraw(const Renderer* renderer,
+                                                         const Transform& localToDevice,
+                                                         const Geometry& geometry,
+                                                         const Clip& clip,
+                                                         DrawOrder ordering,
+                                                         UniquePaintParamsID paintID,
+                                                         SkEnumBitMask<DstUsage> dstUsage,
+                                                         BarrierType barrierBeforeDraws,
+                                                         PipelineDataGatherer* gatherer,
+                                                         const StrokeStyle* stroke,
+                                                         Layer* lastInsertion) {
     SkASSERT(localToDevice.valid());
     SkASSERT(!geometry.isEmpty() && !clip.drawBounds().isEmptyNegativeOrNaN());
 
@@ -230,7 +230,7 @@ std::pair<DrawParams*, Insertion> DrawListLayer::recordDraw(const Renderer* rend
     BindingList* lastStepBinding = nullptr;
     // If we're an easy draw, jump to the latestInsertion layer since we don't have to test
     if (testMask == BoundsFlags::kNone && baseLayerMask == BoundsFlags::kNone) {
-        insertionLayer = latestInsertion ? latestInsertion.fLayer : fLayers.head();
+        insertionLayer = lastInsertion ? lastInsertion : fLayers.head();
     }
 
     fRenderStepCount += renderer->numRenderSteps();
@@ -275,7 +275,8 @@ std::pair<DrawParams*, Insertion> DrawListLayer::recordDraw(const Renderer* rend
 
         if (!insertionLayer) {
             // Since we don't have a layer yet, search from the most recent layer back.
-            const Layer* stop = latestInsertion.fLayer;
+            CompressedPaintersOrder stop = lastInsertion ? lastInsertion->fOrder
+                                                         : DrawOrder::kNoIntersection;
             std::tie(insertionLayer, lastStepBinding) = this->searchBackwards(step,
                                                                               key,
                                                                               testMask,
@@ -313,19 +314,19 @@ std::pair<DrawParams*, Insertion> DrawListLayer::recordDraw(const Renderer* rend
     }
 #endif
 
-    return {drawParams, {insertionLayer, lastStepBinding}};
+    return {drawParams, insertionLayer};
 }
 
 std::unique_ptr<DrawPass> DrawListLayer::snapDrawPass(Recorder* recorder,
                                                       sk_sp<TextureProxy> target,
                                                       const SkImageInfo& targetInfo,
                                                       const DstReadStrategy dstReadStrategy) {
-    TRACE_EVENT1("skia.gpu", TRACE_FUNC, "draw count", fDrawCount);
+    TRACE_EVENT1_ALWAYS("skia.gpu", TRACE_FUNC, "draw count", fDrawCount);
 
     std::unique_ptr<DrawPass> drawPass(new DrawPass(target,
                                                     {fLoadOp, StoreOp::kStore},
                                                     fClearColor,
-                                                    recorder->priv().refFloatStorageManager()));
+                                                    recorder->priv().refStorageBufferManager()));
     DrawBufferManager* bufferMgr = recorder->priv().drawBufferManager();
     DrawWriter drawWriter(&drawPass->fCommandList, bufferMgr);
 
@@ -447,9 +448,11 @@ std::unique_ptr<DrawPass> DrawListLayer::snapDrawPass(Recorder* recorder,
     drawPass->fPipelineDescs = fPipelineCache.detach();
     drawPass->fSampledTextures = fTextureDataCache.detachTextures();
 
-    TRACE_COUNTER1("skia.gpu", "# pipelines", drawPass->fPipelineDescs.size());
-    TRACE_COUNTER1("skia.gpu", "# textures", drawPass->fSampledTextures.size());
-    TRACE_COUNTER1("skia.gpu", "# commands", drawPass->fCommandList.count());
+    TRACE_EVENT_INSTANT2_ALWAYS("skia.gpu",
+                                "DrawPass Stats",
+                                TRACE_EVENT_SCOPE_THREAD,
+                                "# commands", drawPass->fCommandList.count(),
+                                "# textures", drawPass->fSampledTextures.size());
 
     this->reset(LoadOp::kLoad);
 
