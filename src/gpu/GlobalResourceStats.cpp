@@ -10,7 +10,15 @@
 #include "include/gpu/GpuTypes.h"
 #include "src/core/SkTraceEvent.h"
 
+#if !defined(SK_DISABLE_TRACING)
+
 namespace skgpu {
+
+GlobalResourceStats& GlobalResourceStats::Singleton(Protected isProtected) {
+    static GlobalResourceStats kUnprotected{Protected::kNo};
+    static GlobalResourceStats kProtected{Protected::kYes};
+    return isProtected == Protected::kYes ? kProtected : kUnprotected;
+}
 
 void GlobalResourceStats::recordNewResource(size_t size, Budgeted budgeted) {
     if (budgeted == Budgeted::kYes) {
@@ -120,3 +128,5 @@ void GlobalResourceStats::traceStatsSummary() const {
 }
 
 } // namespace skgpu
+
+#endif // !defined(SK_DISABLE_TRACING)

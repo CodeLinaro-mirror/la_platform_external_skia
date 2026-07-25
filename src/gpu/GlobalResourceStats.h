@@ -13,6 +13,8 @@
 
 namespace skgpu {
 
+#if !defined(SK_DISABLE_TRACING)
+
 // Both Ganesh and Graphite track resources in similar categories (e.g. budgeted and unbudgeted,
 // wrapped vs. not-wrapped, protected vs. unprotected) as well as letting clients create
 // BackendTextures.
@@ -89,11 +91,7 @@ public:
 private:
     GlobalResourceStats(Protected isProtected) : fProtected(isProtected) {}
 
-    static GlobalResourceStats& Singleton(Protected isProtected) {
-        static GlobalResourceStats kUnprotected{Protected::kNo};
-        static GlobalResourceStats kProtected{Protected::kYes};
-        return isProtected == Protected::kYes ? kProtected : kUnprotected;
-    }
+    static GlobalResourceStats& Singleton(Protected isProtected);
 
     void recordNewResource(size_t size, Budgeted);
     void recordPurgeResource(size_t size);
@@ -133,6 +131,31 @@ private:
     // wrapping the AHB are created and destroyed with Skia's codepaths.
     std::atomic<size_t> fBackendTexBytes = 0;
 };
+
+#else
+
+// Stub that does nothing when tracing is disabled.
+class GlobalResourceStats {
+public:
+    static void TraceStatsSummary() {}
+
+    static void RecordNewResource(Protected, size_t, Budgeted) {}
+    static void RecordPurgeResource(Protected, size_t) {}
+
+    static void RecordResourceBudgetChange(Protected, size_t, Budgeted) {}
+    static void RecordResourceUpdatedSize(Protected, size_t, size_t, Budgeted) {}
+
+    static void RecordResourcePurgeable(Protected, size_t) {}
+    static void RecordResourceNonpurgeable(Protected, size_t) {}
+
+    static void RecordCreateBackendTexture(Protected, size_t) {}
+    static void RecordDeleteBackendTexture(Protected, size_t) {}
+
+private:
+    GlobalResourceStats() = delete;
+};
+
+#endif // !defined(SK_DISABLE_TRACING)
 
 } // namespace skgpu
 
