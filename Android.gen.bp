@@ -2718,6 +2718,7 @@ cc_defaults {
         "modules/skottie/src/effects/BrightnessContrastEffect.cpp",
         "modules/skottie/src/effects/BulgeEffect.cpp",
         "modules/skottie/src/effects/CCTonerEffect.cpp",
+        "modules/skottie/src/effects/ColorOverlayStyles.cpp",
         "modules/skottie/src/effects/CornerPinEffect.cpp",
         "modules/skottie/src/effects/DirectionalBlur.cpp",
         "modules/skottie/src/effects/DisplacementMapEffect.cpp",
