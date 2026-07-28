@@ -1726,7 +1726,9 @@ func (b *jobBuilder) dm() {
 			}
 		} else {
 			// Default recipe supports direct upload.
-			if b.doUpload() {
+			// TODO(skbug.com/40042855): Windows jobs are unable to extract gsutil.
+			// https://bugs.chromium.org/p/chromium/issues/detail?id=1192611
+			if b.doUpload() && !b.MatchOs("Win") {
 				b.directUpload(b.cfg.GsBucketGm, b.cfg.ServiceAccountUploadGM)
 				directUpload = true
 			}
@@ -2216,7 +2218,6 @@ func (b *jobBuilder) bazelBuild() {
 		b.usesGit()
 		b.addToPATH("cipd_bin_packages", "cipd_bin_packages/bin")
 		b.usesLUCIAuth()
-		b.usesPython() // dawn_repo.bzl needs an external Python binary
 
 		cmd := []string{
 			"luci-auth", "context",
