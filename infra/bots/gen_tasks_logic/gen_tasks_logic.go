@@ -1518,7 +1518,7 @@ func (b *jobBuilder) infra() {
 		b.kitchenTask("infra", OUTPUT_NONE)
 		b.cas(CAS_WHOLE_REPO)
 		b.serviceAccount(b.cfg.ServiceAccountCompile)
-		b.usesGSUtil()
+		b.usesGCloud()
 		b.idempotent()
 		b.usesGo()
 	})
@@ -1554,7 +1554,7 @@ func (b *jobBuilder) buildstats() {
 			b.Name = uploadName
 			b.serviceAccount(b.cfg.ServiceAccountUploadNano)
 			b.linuxGceDimensions(MACHINE_TYPE_SMALL)
-			b.usesGSUtil()
+			b.usesGCloud()
 			b.dep(depName)
 		})
 	}
@@ -1690,7 +1690,7 @@ func (b *TaskBuilder) commonTestPerfAssets() {
 func (b *TaskBuilder) directUpload(gsBucket, serviceAccount string) {
 	b.recipeProp("gs_bucket", gsBucket)
 	b.serviceAccount(serviceAccount)
-	b.usesGSUtil()
+	b.usesGCloud()
 }
 
 // dm generates a Test task using dm.
@@ -1801,7 +1801,7 @@ func (b *jobBuilder) dm() {
 			b.kitchenTask("upload_dm_results", OUTPUT_NONE)
 			b.serviceAccount(b.cfg.ServiceAccountUploadGM)
 			b.linuxGceDimensions(MACHINE_TYPE_SMALL)
-			b.usesGSUtil()
+			b.usesGCloud()
 			b.dep(depName)
 		})
 	}
@@ -1929,7 +1929,7 @@ func (b *jobBuilder) puppeteer() {
 		b.Name = uploadName
 		b.serviceAccount(b.cfg.ServiceAccountUploadNano)
 		b.linuxGceDimensions(MACHINE_TYPE_SMALL)
-		b.usesGSUtil()
+		b.usesGCloud()
 		b.dep(depName)
 	})
 }
@@ -2024,7 +2024,7 @@ func (b *jobBuilder) perf() {
 			b.Name = uploadName
 			b.serviceAccount(b.cfg.ServiceAccountUploadNano)
 			b.linuxGceDimensions(MACHINE_TYPE_SMALL)
-			b.usesGSUtil()
+			b.usesGCloud()
 			b.dep(depName)
 		})
 	}
@@ -2246,6 +2246,10 @@ func (b *jobBuilder) bazelBuild() {
 				fmt.Sprintf("os:%s", DEFAULT_OS_WIN_GCE),
 				"pool:Skia",
 			)
+			// bazel.exe is dynamically linked against the MSVC C++ runtime (e.g. VCRUNTIME140.dll)
+			// So we need the win_toolchain available to even invoke it. Bazel itself will download
+			// this in the Windows hermetic toolchain (see download_windows_amd64_toolchain.bzl).
+			b.asset("win_toolchain")
 			b.usesBazel("windows_x64")
 			cmd = append(cmd, "--bazel_arg=--experimental_scale_timeouts=2.0")
 		} else if host == "mac_arm64" {
