@@ -29,7 +29,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/angle/angle": {
 		Id:      "chromium.googlesource.com/angle/angle",
-		Version: "c09abf1d3a9f3ff231a46fad806aa35ad2b3b3ad",
+		Version: "22ba45a57477342698df834a7b2df7a54ac0df34",
 		Path:    "third_party/externals/angle2",
 	},
 	"chromium.googlesource.com/chromium/agents": {
@@ -59,7 +59,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/chromium/src/third_party/abseil-cpp": {
 		Id:      "chromium.googlesource.com/chromium/src/third_party/abseil-cpp",
-		Version: "e4a3f56abe13a87180e7a611b473cfa33f49dc8c",
+		Version: "7a87739142b5581cca89e049ec139a135b338231",
 		Path:    "third_party/externals/abseil-cpp",
 	},
 	"chromium.googlesource.com/chromium/src/third_party/freetype2": {
@@ -164,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "952256d4e39e88ddb8e93d251526531410565b6c",
+		Version: "54cbd6cba08dadc9725c58b9e5bd903ca72bb70e",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
@@ -174,7 +174,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"dawn.googlesource.com/dawn": {
 		Id:      "dawn.googlesource.com/dawn",
-		Version: "92c4ae4cfeb209d513ef619014084b79fd6f1af1",
+		Version: "e832cc40921516a63c286dfe5966c2ceb82bb7d3",
 		Path:    "third_party/externals/dawn",
 	},
 	"infra/3pp/tools/ninja": {
@@ -184,7 +184,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/buildbot": {
 		Id:      "skia.googlesource.com/buildbot",
-		Version: "1ec13b32113053c4cf0ba090a87919ec37ee70a2",
+		Version: "7f1c4bcf56a32e6144f0e2fce129e1c6405d56ae",
 		Path:    "infra/skia-infra",
 	},
 	"skia.googlesource.com/external/github.com/AOMediaCodec/libavif": {
@@ -214,7 +214,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers": {
 		Id:      "skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers",
-		Version: "29981f65241605e08b0ede4cfeb999fe3b723c6a",
+		Version: "4015a331f5ffd6fc5c6fa7b03e08fb4a692491d7",
 		Path:    "third_party/externals/spirv-headers",
 	},
 	"skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools": {
@@ -259,12 +259,12 @@ var deps = deps_parser.DepsEntries{
 	},
 	"skia/tools/bazel_build": {
 		Id:      "skia/tools/bazel_build",
-		Version: "git_revision:70733f74d415bf389f6bda812e95e8aee6182664",
+		Version: "git_revision:d3af3547496f60d9c08edec1dad130b1abef957b",
 		Path:    "task_drivers",
 	},
 	"skia/tools/sk": {
 		Id:      "skia/tools/sk",
-		Version: "git_revision:1ec13b32113053c4cf0ba090a87919ec37ee70a2",
+		Version: "git_revision:7f1c4bcf56a32e6144f0e2fce129e1c6405d56ae",
 		Path:    "bin",
 	},
 	"swiftshader.googlesource.com/SwiftShader": {
