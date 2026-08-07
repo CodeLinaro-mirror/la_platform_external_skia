@@ -9,7 +9,7 @@
     },
     {
       "build_file": "//bazel/external/dawn:BUILD.bazel",
-      "commit": "cd1628319cf92388a2d46ea3ecdb8d28d7573ef1",
+      "commit": "1c9c16c9ad1c94535f3d1d0dc0dad158bc859bfc",
       "name": "dawn",
       "remote": "https://dawn.googlesource.com/dawn.git"
     },
@@ -197,7 +197,7 @@
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Headers.git"
     },
     {
-      "commit": "f589ef005c49f6f19c8e78eb5269104ba293beb4",
+      "commit": "5b5a25231a3543559b4f2cb27fe725a08b76b5d0",
       "name": "spirv_tools",
       "remote": "https://skia.googlesource.com/external/github.com/KhronosGroup/SPIRV-Tools.git"
     },
@@ -209,19 +209,19 @@
     },
     {
       "build_file": "//bazel/external/vulkan_headers:BUILD.bazel",
-      "commit": "11d6898377797e07dbd543aaaa367e4465074597",
+      "commit": "f9973cd97e6f3584707e7ef1c425e336f1b92a5b",
       "name": "vulkan_headers",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Headers"
     },
     {
       "build_file": "//bazel/external/vulkan_tools:BUILD.bazel",
-      "commit": "2ca98085c06deeec789fb1c18e95f66803bdaddb",
+      "commit": "d9c353983147b260354764f8d8cc452a8d8c2a36",
       "name": "vulkan_tools",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Tools"
     },
     {
       "build_file": "//bazel/external/vulkan_utility_libraries:BUILD.bazel",
-      "commit": "bf60ee138ced6a8cf9bc3d3f05e32c6a99c2e778",
+      "commit": "6673ca41d73d36c3c838451e66dd30dd1ec46a97",
       "name": "vulkan_utility_libraries",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Utility-Libraries"
     },
