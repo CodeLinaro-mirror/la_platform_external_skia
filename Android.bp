@@ -5,58 +5,10 @@ build = [
 cc_library_static {
     // Smaller version of Skia, without e.g. codecs, intended for use by RenderEngine.
     name: "libskia_renderengine",
-    whole_static_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
-        true: [
-            "libskia_renderengine_oopr",
-        ],
-        default: [
-            "libskia_renderengine_default",
-        ],
-    }),
-}
-
-cc_library_static {
-    name: "libskia_renderengine_default",
     defaults: [
         "skia_defaults",
         "skia_renderengine_deps",
     ],
-    srcs: [
-        ":libskia_renderengine_srcs",
-    ],
-    local_include_dirs: [
-        "renderengine",
-    ],
-    export_include_dirs: [
-        "renderengine",
-    ],
-}
-
-cc_library_static {
-    name: "libskia_renderengine_oopr",
-    defaults: [
-        "skia_defaults",
-        "skia_renderengine_deps",
-    ],
-    // soong doesn't support select on defaults. Add flagged dependencies for oopr from
-    // skia_renderengine_deps.
-    shared_libs: [
-        "libft2",
-    ],
-    target: {
-        android: {
-            shared_libs: [
-                // keep in sync with skia_renderengine_deps
-                "libskia_fontations_rust_ffi",
-            ],
-        },
-        host: {
-            whole_static_libs: [
-                // keep in sync with skia_renderengine_deps
-                "libskia_fontations_rust_ffi",
-            ],
-        },
-    },
     srcs: [
         ":libskia_renderengine_srcs",
         ":libskia_renderengine_oopr_srcs",
@@ -311,29 +263,18 @@ cc_defaults {
     name: "skia_renderengine_deps",
     shared_libs: [
         "libcutils",
+        "libft2",
         "liblog",
         "libpng",
         "libz",
-
-        // keep in sync with libskia_renderengine_oopr
-    ] + select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
-        true: [
-            "libft2",
-        ],
-        default: [],
-    }),
+    ],
     static_libs: [
         "libarect",
     ],
     target: {
         android: {
-            shared_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
-                true: [
-                    // keep in sync with libskia_renderengine_oopr
-                    "libskia_fontations_rust_ffi",
-                ],
-                default: [],
-            }) + [
+            shared_libs: [
+                "libskia_fontations_rust_ffi",
                 "libskia_png_rust_ffi",
                 "libEGL",
                 "libGLESv2",
@@ -351,13 +292,8 @@ cc_defaults {
             ],
         },
         host: {
-            whole_static_libs: select(soong_config_variable("window_surfaces", "out_of_process_rendering_text_support"), {
-                true: [
-                    // keep in sync with libskia_renderengine_oopr
-                    "libskia_fontations_rust_ffi",
-                ],
-                default: [],
-            }) + [
+            whole_static_libs: [
+                "libskia_fontations_rust_ffi",
                 "libskia_png_rust_ffi",
                 "libskia_rust_common",
             ],
