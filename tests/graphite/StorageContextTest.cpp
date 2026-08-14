@@ -17,6 +17,7 @@
 #include "src/gpu/graphite/RecorderPriv.h"
 #include "src/gpu/graphite/StorageContext.h"
 #include "src/shaders/gradients/SkGradientBaseShader.h"
+#include "src/shaders/gradients/SkLinearGradient.h"
 
 namespace skgpu::graphite {
 
@@ -28,29 +29,26 @@ DEF_GRAPHITE_TEST_FOR_ALL_CONTEXTS(StorageContextAlignmentTest,
 
     SkPoint pts[2] = {{0, 0}, {100, 100}};
     SkColor4f colors[2] = {SkColors::kRed, SkColors::kBlue};
-    sk_sp<SkShader> shader1 =
-            SkShaders::LinearGradient(pts, {{colors, {}, SkTileMode::kClamp}, {}});
-    sk_sp<SkShader> shader2 =
-            SkShaders::LinearGradient(pts, {{colors, {}, SkTileMode::kRepeat}, {}});
-
-    const auto* grad1 = static_cast<const SkGradientBaseShader*>(shader1.get());
-    const auto* grad2 = static_cast<const SkGradientBaseShader*>(shader2.get());
+    auto grad1 = sk_make_sp<SkLinearGradient>(
+            pts, SkGradient{{colors, {}, SkTileMode::kClamp}, {}});
+    auto grad2 = sk_make_sp<SkLinearGradient>(
+            pts, SkGradient{{colors, {}, SkTileMode::kRepeat}, {}});
 
     StorageContext ctxStorage;
     StorageContext* ctxHandle = &ctxStorage;
 
     // 1. Allocate gradient data for shader1 (2 stops * 5 floats = 10 floats = 40 bytes)
-    auto [ptr1, offset1] = ctxHandle->allocateGradientData(2, grad1);
+    auto [ptr1, offset1] = ctxHandle->allocateGradientData(2, grad1.get());
     REPORTER_ASSERT(reporter, ptr1 != nullptr);
     REPORTER_ASSERT(reporter, offset1 == 0);
 
     // 2. Allocate gradient data again for shader1 (deduplication check)
-    auto [ptr1Dup, offset1Dup] = ctxHandle->allocateGradientData(2, grad1);
+    auto [ptr1Dup, offset1Dup] = ctxHandle->allocateGradientData(2, grad1.get());
     REPORTER_ASSERT(reporter, ptr1Dup == nullptr);
     REPORTER_ASSERT(reporter, offset1Dup == offset1);
 
     // 3. Allocate gradient data for shader2 (2 stops * 5 floats = 10 floats = 40 bytes)
-    auto [ptr2, offset2] = ctxHandle->allocateGradientData(2, grad2);
+    auto [ptr2, offset2] = ctxHandle->allocateGradientData(2, grad2.get());
     REPORTER_ASSERT(reporter, ptr2 != nullptr);
     REPORTER_ASSERT(reporter, offset2 == 10);  // 10 floats offset
 
@@ -71,15 +69,14 @@ DEF_GRAPHITE_TEST_FOR_ALL_CONTEXTS(StorageContextPaddingAlignmentTest,
 
     SkPoint pts[2] = {{0, 0}, {100, 100}};
     SkColor4f colors[2] = {SkColors::kRed, SkColors::kBlue};
-    sk_sp<SkShader> shader =
-            SkShaders::LinearGradient(pts, {{colors, {}, SkTileMode::kClamp}, {}});
-    const auto* grad = static_cast<const SkGradientBaseShader*>(shader.get());
+    auto grad = sk_make_sp<SkLinearGradient>(
+            pts, SkGradient{{colors, {}, SkTileMode::kClamp}, {}});
 
     StorageContext ctxStorage;
     StorageContext* ctxHandle = &ctxStorage;
 
     // Allocate gradient data for 1 shader with 2 stops = 40 bytes
-    auto [ptr, offset] = ctxHandle->allocateGradientData(2, grad);
+    auto [ptr, offset] = ctxHandle->allocateGradientData(2, grad.get());
     REPORTER_ASSERT(reporter, ptr != nullptr);
     REPORTER_ASSERT(reporter, offset == 0);
 

@@ -39,17 +39,17 @@ public:
     PipelineManager(SkExecutor* executor);
     ~PipelineManager();
 
+    // If an existing Pipeline is found, it is just wrapped in a Handle and returned.
+    // Otherwise, a compilation task is created and queued up for execution.
+    // If no Executor is provided the compilations will occur synchronously, in-line.
     GraphicsPipelineHandle createHandle(
             SharedContext*,
+            sk_sp<const RuntimeEffectDictionary> runtimeDict,
             const GraphicsPipelineDesc&,
             const RenderPassDesc&,
             SkEnumBitMask<PipelineCreationFlags>);
 
-    void startPipelineCreationTask(SharedContext*,
-                                   sk_sp<const RuntimeEffectDictionary>,
-                                   const GraphicsPipelineHandle&);
-
-    sk_sp<GraphicsPipeline> resolveHandle(const GraphicsPipelineHandle&);
+    sk_sp<GraphicsPipeline> resolveHandle(SharedContext*, const GraphicsPipelineHandle&);
 
     // Wait for any in-flight tasks to complete. Additionally, disable the addition of any
     // more threaded tasks.
@@ -70,11 +70,18 @@ public:
 private:
     mutable SkSpinlock fSpinLock;
 
+    enum class Priority { kHigh = 0, kLow = 1 };
+
     sk_sp<PipelineCreationTask> findOrCreateTask(
+            sk_sp<const RuntimeEffectDictionary> runtimeDict,
             const UniqueKey& pipelineKey,
             const GraphicsPipelineDesc&,
             const RenderPassDesc&,
-            SkEnumBitMask<PipelineCreationFlags>) SK_EXCLUDES(fSpinLock);
+            Priority) SK_EXCLUDES(fSpinLock);
+
+    void addTaskToWorkList(SharedContext*,
+                           sk_sp<PipelineCreationTask>,
+                           Priority);
 
     void removeTask(PipelineCreationTask*) SK_EXCLUDES(fSpinLock);
 
@@ -93,7 +100,11 @@ private:
     std::unique_ptr<SkTaskGroup> fTaskGroup SK_GUARDED_BY(fSpinLock);
 
     void signalCompleted(PipelineCreationTask*);
-    void potentiallyWaitOn(PipelineCreationTask*);
+    void potentiallyWaitOn(SharedContext*, PipelineCreationTask*);
+
+    static void InlineCompile(SharedContext* sharedContext,
+                              PipelineManager* pipelineManager,
+                              PipelineCreationTask* task);
 
     // We have the mutex and condition_variable here to limit the number of
     // mutexes/semaphores we need for synchronizing access to the pipelines.
