@@ -145,12 +145,14 @@ static_assert(std::is_trivially_destructible<LayerKey>::value);
  */
 struct Draw {
     Draw(const DrawParams* params, const UniformDataCache::Index uniformIndex)
-            : fDrawParams(params), fUniformIndex(uniformIndex) {}
+            : fDrawParams(params), fUniformIndex(uniformIndex), fNext(nullptr) {}
+
+    Draw() = default; // Let it be uninitialized
 
     const DrawParams* fDrawParams;
-    const UniformDataCache::Index fUniformIndex;
+    UniformDataCache::Index fUniformIndex;
 
-    SK_DECLARE_INTERNAL_LLIST_INTERFACE(Draw);
+    Draw* fNext;
 };
 static_assert(std::is_trivially_destructible<Draw>::value);
 
@@ -166,18 +168,27 @@ static_assert(std::is_trivially_destructible<Draw>::value);
  */
 struct BindingList {
     BindingList(const RenderStep* step, LayerKey key) : fStep(step), fKey(key) {}
+    BindingList() = default;
 
     Rect fBounds = Rect::InfiniteInverted();
 
-    SkTInternalLList<Draw> fDraws;
     const RenderStep* fStep;
-    const LayerKey fKey;
+    LayerKey fKey;
+
+    // Maintain a singly-linked list of draws, either prepending to head for front-to-back
+    // rendering or appending to tail for back-to-front rendering.
+    Draw* fHead = nullptr;
+    Draw* fTail = nullptr;
+
+    // Every BindingList always has at least one draw in it, and many might only have the one so
+    // store it inline for better memory access.
+    Draw fFirstDraw; // Invalid until fHead != nullptr
 
     // If this is true, it means that a draw was added to it without having been tested against
     // the earlier BindingLists so they are not eligible for being moved forward to a new layer.
     bool fBlockForwardMerges = false;
 
-    int fDrawCount = 0; // SkTInternalLList doesn't maintain a count for us :/
+    int fDrawCount = 0;
 
     SK_DECLARE_INTERNAL_LLIST_INTERFACE(BindingList);
 
@@ -227,7 +238,7 @@ struct BindingList {
         if (fDrawCount > limit) {
             return true;
         }
-        for (const Draw* d = fDraws.head(); d; d = d->fNext) {
+        for (const Draw* d = fHead; d; d = d->fNext) {
             if (d->fDrawParams->drawBounds().intersects(drawBounds)) {
                 return true;
             }
@@ -235,13 +246,24 @@ struct BindingList {
         return false;
     }
 
-    SK_ALWAYS_INLINE void addDraw(Draw* draw, bool backToFront) {
-        fBounds.join(draw->fDrawParams->drawBounds());
+    SK_ALWAYS_INLINE void addDraw(SkArenaAlloc* alloc,
+                                  const DrawParams* draw,
+                                  UniformDataCache::Index uniformIndex,
+                                  bool backToFront) {
+        fBounds.join(draw->drawBounds());
         fDrawCount++;
-        if (backToFront) {
-            fDraws.addToTail(draw);
+        if (fHead) {
+            Draw* next = alloc->make<Draw>(draw, uniformIndex);
+            if (backToFront) {
+                fTail->fNext = next;
+                fTail = next;
+            } else {
+                next->fNext = fHead;
+                fHead = next;
+            }
         } else {
-            fDraws.addToHead(draw);
+            fFirstDraw = Draw(draw, uniformIndex);
+            fHead = fTail = &fFirstDraw;
         }
     }
 };
@@ -285,6 +307,8 @@ struct Layer {
 
     const CompressedPaintersOrder fOrder;
     SkTInternalLList<BindingList> fBindings;
+    BindingList fFirstBinding;
+
     SK_DECLARE_INTERNAL_LLIST_INTERFACE(Layer);
 
     // Performs no bounds checks, so can only be used when checks have already confirmed the Layer
@@ -479,8 +503,14 @@ struct Layer {
                                                 const RenderStep* step) {
         SkASSERT(!insertBefore || fBindings.isInList(insertBefore));
 
-        BindingList* list = alloc->make<BindingList>(step, key);
+        if (fBindings.isEmpty()) {
+            SkASSERT(!insertBefore);
+            fFirstBinding = BindingList(step, key);
+            fBindings.addToHead(&fFirstBinding);
+            return &fFirstBinding;
+        }
 
+        BindingList* list = alloc->make<BindingList>(step, key);
         // We need to insert the new list in the right place to keep fBindings organized with all
         // non-shading layers before shading layers, while also ensuring that the new `list` comes
         // before `insertBefore` (when non-null).
