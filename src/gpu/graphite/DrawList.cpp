@@ -52,8 +52,9 @@ std::pair<DrawParams*, Layer*> DrawList::recordDraw(
         const RenderStep* const step = draw.renderer()->steps()[stepIndex];
         const bool performsShading = step->performsShading() && paintID.isValid();
 
-        if (storageContext) {
-            storageContext->recordAlignment();
+        if (storageContext && step->storageUniformStride() > 0) {
+            storageContext->recordAlignment(step->storageUniformStride(),
+                                            step->storageUniformAlignment());
         }
 
         gatherer->markOffsetAndAlign(performsShading, step->uniformAlignment());
@@ -232,7 +233,7 @@ std::unique_ptr<DrawPass> DrawList::snapDrawPass(Recorder* recorder,
         }
 
         uint32_t uniformSsboIndex = useStorageBuffers ? uniformTracker.ssboIndex() : 0;
-        renderStep.writeVertices(&drawWriter, draw.drawParams(), uniformSsboIndex);
+        renderStep.writeVertices(&drawWriter, storageContext, draw.drawParams(), uniformSsboIndex);
 
         if (bufferMgr->hasMappingFailed()) {
             SKIA_LOG_W("Failed to write necessary vertex/instance data for DrawPass, dropping!");
