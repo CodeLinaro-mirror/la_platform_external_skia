@@ -9,7 +9,7 @@
     },
     {
       "build_file": "//bazel/external/dawn:BUILD.bazel",
-      "commit": "dec7e3fa3e52e596f2cbab8ef87bf7a044759811",
+      "commit": "4bd02958922453cab2caac26a7d7638cec010b35",
       "name": "dawn",
       "remote": "https://dawn.googlesource.com/dawn.git"
     },
@@ -209,13 +209,13 @@
     },
     {
       "build_file": "//bazel/external/vulkan_headers:BUILD.bazel",
-      "commit": "0b7f383797fa7be53ae28213e001ae60668ee511",
+      "commit": "b51f6b865c18fc5b33990d12f75e8dfd672cede6",
       "name": "vulkan_headers",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Headers"
     },
     {
       "build_file": "//bazel/external/vulkan_tools:BUILD.bazel",
-      "commit": "99140cef98b4ea135141e0040d84c17a1543e5e3",
+      "commit": "697e22d5d256b29e4d6cdd75b3cd42f1aa634113",
       "name": "vulkan_tools",
       "remote": "https://chromium.googlesource.com/external/github.com/KhronosGroup/Vulkan-Tools"
     },
@@ -245,7 +245,7 @@
       "remote": "https://skia.googlesource.com/external/github.com/google/brotli.git"
     },
     {
-      "commit": "71b27cabc4b45232c9f8d76cf0937e50d211148e",
+      "commit": "3a994d3a4560406a1101ae4fb3a496e7c6604ca9",
       "name": "abseil_cpp",
       "patch_cmds": [
         "find . -name BUILD.bazel -type f -exec sed -i.bak -e '/do_not_use_for_gloop_visibility_only/d' {} +",
