@@ -164,7 +164,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"chromium.googlesource.com/vulkan-deps": {
 		Id:      "chromium.googlesource.com/vulkan-deps",
-		Version: "1da5402bca23e6315b2bd2c8ccfb03f9be1e9247",
+		Version: "18a1b5f2b41f877fb3ce139d04c11df209ba68d5",
 		Path:    "third_party/externals/vulkan-deps",
 	},
 	"chromium.googlesource.com/webm/libwebp": {
@@ -174,7 +174,7 @@ var deps = deps_parser.DepsEntries{
 	},
 	"dawn.googlesource.com/dawn": {
 		Id:      "dawn.googlesource.com/dawn",
-		Version: "cf5c9898cfb9d940b061a73d35cd72cf3f2c0fc9",
+		Version: "0d54fc7d5bd72e81a8e635d84b635616b47ef973",
 		Path:    "third_party/externals/dawn",
 	},
 	"infra/3pp/tools/ninja": {
